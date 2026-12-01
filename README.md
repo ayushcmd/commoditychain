@@ -20,7 +20,7 @@
 | Watchlist | Hypothetical portfolio with live unrealised PnL |
 | Alerts | Browser push notification price alerts (localStorage) |
 | Export Data | CSV / JSON price history download |
-| News | Commodity-filtered news feed with AI sentiment labels |
+| News | Commodity-filtered provider headlines with availability and freshness labels |
 | Learn | Explainer articles — oil, gold, futures, copper, India context |
 | Analyst | Groq Llama 3.3 70B chat with live price context + 3 persona modes |
 | Simulator | India macro impact model — drag crude price, see petrol/inflation/INR |
@@ -39,7 +39,7 @@
 | Price data | Twelve Data API (real-time) |
 | Metals fallback | metals.live |
 | FX rates | open.er-api.com |
-| News | NewsAPI + curated fallback |
+| News | NewsAPI + clearly marked cached feed (no mock fallback) |
 | Frontend host | Vercel |
 | Backend host | Azure App Service (B1 · Central India) |
 | CI/CD | GitHub Actions |
@@ -106,7 +106,7 @@ NEXT_PUBLIC_WS_URL=ws://localhost:8000
 |---|---|---|
 | GET | `/api/prices` | All commodity prices |
 | GET | `/api/prices/:id` | Single commodity |
-| GET | `/api/news` | News feed |
+| GET | `/api/news` | News feed with source, availability and fetch timestamp |
 | GET | `/api/rates` | Live FX rates |
 | POST | `/api/analyst` | AI analysis (Groq) |
 | POST | `/api/simulate` | India macro shock model |
