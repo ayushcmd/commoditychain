@@ -43,9 +43,19 @@ export interface NewsArticle {
   url: string;
   publishedAt: string;
   commodity: string;
-  sentiment: "positive" | "negative" | "neutral";
-  readTime: number;
   description: string;
+}
+
+export type NewsFailureReason = "not_configured" | "rate_limited" | "timeout" |
+  "provider_access_denied" | "provider_error" | "invalid_response" | "no_valid_articles";
+
+export interface NewsFeed {
+  commodity: string;
+  source: "newsapi" | null;
+  status: "provider" | "stale" | "unavailable";
+  reason: NewsFailureReason | null;
+  fetchedAt: string | null;
+  articles: NewsArticle[];
 }
 
 export interface FxRates {
