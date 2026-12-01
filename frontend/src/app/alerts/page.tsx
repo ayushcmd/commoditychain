@@ -26,7 +26,7 @@ function saveAlerts(a: Alert[]) {
 }
 
 export default function AlertsPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [selId, setSelId] = useState("");
   const [type, setType] = useState<"above" | "below">("above");
@@ -47,7 +47,7 @@ export default function AlertsPage() {
     for (const alert of updated) {
       if (alert.triggered) continue;
       const com = commodities.find(c => c.id === alert.commodityId);
-      if (!com) continue;
+      if (!com || com.isStale) continue;
       const prev = prevPrices.current[com.id];
       const now  = com.price;
       const hit  = alert.type === "above" ? now >= alert.targetPrice : now <= alert.targetPrice;
@@ -70,7 +70,7 @@ export default function AlertsPage() {
       saveAlerts(updated);
       setAlerts([...updated]);
     } else {
-      commodities.forEach(c => { prevPrices.current[c.id] = c.price; });
+      commodities.filter(c => !c.isStale).forEach(c => { prevPrices.current[c.id] = c.price; });
     }
   }, [commodities]);
 
@@ -124,7 +124,7 @@ export default function AlertsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Alerts" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Alerts" />
 
       <main style={{ maxWidth: "820px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>

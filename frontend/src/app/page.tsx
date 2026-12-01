@@ -80,6 +80,11 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
         {formatPrice(c.price, c.currency)}
       </div>
 
+      <div style={{ fontSize: "10px", color: c.isStale ? "var(--orange-bright)" : "var(--text-2)", marginBottom: "6px" }}>
+        {c.isStale ? "Stale / last known" : "Provider quote"} · Yahoo Finance
+        {c.sourceTimestamp && " · " + new Date(c.sourceTimestamp).toLocaleString("en-IN")}
+      </div>
+
       {/* Change row */}
       <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "0.9rem" }}>
         <span className={pos ? "up-pill" : "dn-pill"}>{formatPercent(c.changePercent)}</span>
@@ -129,7 +134,7 @@ function MoverRow({ c, rank }: { c: Commodity; rank: number }) {
 
 /* ─── Main page ──────────────────────────────────────────── */
 export default function DashboardPage() {
-  const { commodities, loading, error, lastUpdated, isConnected, refresh } = usePrices();
+  const { commodities, loading, error, lastUpdated, isConnected, refresh, priceNotice, records } = usePrices();
   const [cat, setCat] = useState<Category>("all");
 
   const filtered = cat === "all" ? commodities : commodities.filter(c => c.category === cat);
@@ -146,9 +151,9 @@ export default function DashboardPage() {
     <>
       <Topbar
         title="Dashboard"
-        subtitle="Live commodity market overview"
+        subtitle="Observed commodity market overview"
         isConnected={isConnected}
-        lastUpdated={lastUpdated}
+        lastUpdated={lastUpdated} priceNotice={priceNotice}
         actions={
           <button onClick={refresh}
             style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--orange-mid)", border: "none", borderRadius: "9px", padding: "7px 14px", fontSize: "12px", fontWeight: 600, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>
@@ -165,7 +170,7 @@ export default function DashboardPage() {
         {/* Page heading */}
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-1)", letterSpacing: "-0.03em", marginBottom: "3px" }}>Market Dashboard</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-2)" }}>Real-time prices — updated every 60 seconds</p>
+          <p style={{ fontSize: "13px", color: "var(--text-2)" }}>Yahoo Finance quotes — provider delays and market closures may affect freshness</p>
         </div>
 
         {/* Error */}
@@ -176,7 +181,7 @@ export default function DashboardPage() {
         {/* Stats row — 5 cards */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "10px", marginBottom: "1.5rem" }}>
           {[
-            { label: "Total Markets",  value: commodities.length,  col: "var(--text-1)", mono: true },
+            { label: "Available Quotes",  value: commodities.length,  col: "var(--text-1)", mono: true },
             { label: "Gainers",        value: gainers,              col: "var(--up)",     mono: true },
             { label: "Losers",         value: losers,               col: "var(--dn)",     mono: true },
             { label: "Top Gainer",     value: topGain?.name ?? "—", sub: topGain ? formatPercent(topGain.changePercent) : "", col: "var(--up)", mono: false },
@@ -218,11 +223,22 @@ export default function DashboardPage() {
             {!loading && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "10px" }}>
                 {filtered.map((c, i) => <PriceCard key={c.id} c={c} index={i} />)}
+                {records.filter(c => (cat === "all" || c.category === cat) && !filtered.some(q => q.id === c.id)).map(c => (
+                  <div key={c.id} className="card" style={{ padding: "1.1rem 1.25rem" }}>
+                    <strong>{c.name}</strong>
+                    <div style={{ fontSize: "20px", margin: "8px 0" }}>{formatPrice(c.price, c.currency)}</div>
+                    <div style={{ fontSize: "12px", color: "var(--orange-bright)" }}>
+                      {c.dataStatus === "unavailable" ? "Provider data unavailable" : "Incomplete quote — change unavailable"}
+                      {c.isStale && " (stale)"}
+                    </div>
+                    {c.sourceTimestamp && <div style={{ fontSize: "10px" }}>Yahoo Finance · {new Date(c.sourceTimestamp).toLocaleString("en-IN")}</div>}
+                  </div>
+                ))}
               </div>
             )}
 
-            {!loading && filtered.length === 0 && (
-              <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-3)", fontSize: "13px" }}>No commodities in this category.</div>
+            {!loading && !records.some(c => cat === "all" || c.category === cat) && (
+              <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-3)", fontSize: "13px" }}>No commodity quotes available in this category.</div>
             )}
           </div>
 
@@ -251,7 +267,7 @@ export default function DashboardPage() {
                   <div style={{ height: "100%", width: `${commodities.length ? (gainers / commodities.length) * 100 : 50}%`, background: "linear-gradient(90deg, var(--dn), var(--up))", borderRadius: "4px", transition: "width 0.5s var(--ease)" }} />
                 </div>
                 <div style={{ textAlign: "center", marginTop: "6px", fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: 600, color: gainers > losers ? "var(--up)" : "var(--dn)" }}>
-                  {gainers > losers ? "Mostly Bullish" : gainers < losers ? "Mostly Bearish" : "Mixed"}
+                  {!commodities.length ? "No data" : gainers > losers ? "Mostly Bullish" : gainers < losers ? "Mostly Bearish" : "Mixed"}
                 </div>
               </div>
 
@@ -293,7 +309,7 @@ export default function DashboardPage() {
 
         {/* Footer */}
         <div style={{ marginTop: "2.5rem", paddingTop: "1.25rem", borderTop: "0.5px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
-          <span>CommodityChain v4 — Data: metals.live + GBM simulation</span>
+          <span>CommodityChain v4 — Data: Yahoo Finance (no simulated fallback)</span>
           <span>Prices indicative — not financial advice</span>
         </div>
       </div>

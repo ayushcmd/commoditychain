@@ -60,7 +60,9 @@ PASS_THROUGH_RATE     = 0.35  # INR change per $1 crude change (partial pass-thr
 async def india_prices():
     """City-wise petrol and diesel prices adjusted for current crude oil price."""
     crude = await get_price_by_id("crude-wti")
-    crude_price = crude.price if crude else CRUDE_REFERENCE_PRICE
+    crude_price = crude.price if crude and crude.price is not None else CRUDE_REFERENCE_PRICE
+    crude_source = crude.source if crude and crude.price is not None else "reference_assumption"
+    crude_status = crude.dataStatus if crude and crude.price is not None else "unavailable"
 
     deviation   = crude_price - CRUDE_REFERENCE_PRICE
     adjustment  = deviation * PASS_THROUGH_RATE
@@ -75,6 +77,9 @@ async def india_prices():
         })
 
     return {
+        "crude_source": crude_source,
+        "crude_data_status": crude_status,
+        "crude_source_timestamp": crude.sourceTimestamp if crude else None,
         "crude_reference": CRUDE_REFERENCE_PRICE,
         "crude_current":   round(crude_price, 2),
         "crude_deviation": round(deviation, 2),
@@ -88,7 +93,9 @@ async def india_prices():
 async def india_macro():
     """India macro indicators + crude oil dependency metrics."""
     crude = await get_price_by_id("crude-wti")
-    crude_price = crude.price if crude else CRUDE_REFERENCE_PRICE
+    crude_price = crude.price if crude and crude.price is not None else CRUDE_REFERENCE_PRICE
+    crude_source = crude.source if crude and crude.price is not None else "reference_assumption"
+    crude_status = crude.dataStatus if crude and crude.price is not None else "unavailable"
     deviation   = crude_price - CRUDE_REFERENCE_PRICE
 
     # Adjust macro for current crude
@@ -101,6 +108,9 @@ async def india_macro():
     }
 
     return {
+        "crude_source": crude_source,
+        "crude_data_status": crude_status,
+        "crude_source_timestamp": crude.sourceTimestamp if crude else None,
         "macro": adjusted,
         "price_breakdown": PRICE_BREAKDOWN,
         "as_of": datetime.now(timezone.utc).isoformat(),

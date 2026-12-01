@@ -5,7 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
 
 interface CorrCell { a: string; b: string; name_a: string; name_b: string; corr: number; }
-interface CorrData  { ids: string[]; labels: Record<string, string>; matrix: CorrCell[]; }
+interface CorrData  { ids: string[]; labels: Record<string, string>; matrix: CorrCell[]; note?: string; provenance?: Record<string, { dataStatus: string; sourceTimestamp: string | null }>; }
 
 function corrColor(v: number): string {
   if (v >=  0.7) return "#22C55E";
@@ -36,7 +36,7 @@ const SHORT: Record<string, string> = {
 };
 
 export default function CorrelationPage() {
-  const { isConnected, lastUpdated } = usePrices();
+  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const [data, setData]       = useState<CorrData | null>(null);
   const [loading, setLoading] = useState(true);
   const [hovered, setHovered] = useState<{ a: string; b: string } | null>(null);
@@ -57,16 +57,19 @@ export default function CorrelationPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Correlation" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Correlation" />
 
       <main style={{ maxWidth: "960px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>Correlation Matrix</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Pearson correlation of 30-day daily price returns between all commodity pairs</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Pearson correlation of observed daily prices; unavailable markets are excluded</p>
         </div>
 
+        {data?.note && <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginBottom: "12px" }}>{data.note} {Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ") && `Stale histories: ${Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ")}.`}</p>}
         {loading ? (
           <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", height: "400px", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-tertiary)" }}>Computing correlations...</div>
+        ) : data && data.ids.length === 0 ? (
+          <div style={{ padding: "24px", color: "var(--text-secondary)" }}>No observed provider histories available for correlation.</div>
         ) : data && (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 280px", gap: "16px" }}>
 

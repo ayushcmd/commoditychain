@@ -29,6 +29,8 @@ async def correlation_matrix():
     series: dict[str, list[float]] = {}
     labels: dict[str, str] = {}
     for c in commodities:
+        if c.isSimulated or c.dataStatus == "unavailable":
+            continue
         prices = [p.price for p in c.history if p.price > 0]
         if prices:
             series[c.id]  = prices
@@ -48,4 +50,6 @@ async def correlation_matrix():
                 "corr": corr,
             })
 
-    return {"ids": ids, "labels": labels, "matrix": matrix}
+    return {"ids": ids, "labels": labels, "matrix": matrix,
+            "provenance": {c.id: c.model_dump(include={"source", "sourceTimestamp", "fetchedAt", "dataStatus", "isStale", "isSimulated"}) for c in commodities},
+            "note": "Only observed provider histories included. Stale histories may be older; unavailable markets excluded."}

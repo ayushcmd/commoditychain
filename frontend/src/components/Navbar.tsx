@@ -41,10 +41,11 @@ const ALL_ITEMS = NAV_GROUPS.flatMap(g => g.items);
 interface NavbarProps {
   isConnected: boolean;
   lastUpdated: Date | null;
+  priceNotice?: string;
   activePage?: string;
 }
 
-export function Navbar({ isConnected, lastUpdated, activePage }: NavbarProps) {
+export function Navbar({ isConnected, lastUpdated, activePage, priceNotice }: NavbarProps) {
   const { theme, toggle } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
@@ -54,6 +55,7 @@ export function Navbar({ isConnected, lastUpdated, activePage }: NavbarProps) {
     href === "/" ? pathname === "/" : pathname?.startsWith(href);
 
   return (
+    <>
     <header style={{ position: "sticky", top: 0, zIndex: 50, borderBottom: "0.5px solid var(--border)", background: "var(--bg-base)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
       <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "0 1.5rem", height: "52px", display: "flex", alignItems: "center", gap: "16px" }}>
 
@@ -108,7 +110,7 @@ export function Navbar({ isConnected, lastUpdated, activePage }: NavbarProps) {
               {isConnected && <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--up)", animation: "pulse-ring 1.8s ease-out infinite" }} />}
             </div>
             <span style={{ fontSize: "10px", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)" }}>
-              {isConnected ? "Live" : "Polling"}{lastUpdated ? " " + lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}
+              {isConnected ? "Socket connected" : "Polling"}{lastUpdated ? " · Quote " + lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}
             </span>
           </div>
           <button onClick={toggle} style={{ background: "var(--bg-elevated)", border: "0.5px solid var(--border-strong)", borderRadius: "8px", width: "30px", height: "30px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -121,5 +123,7 @@ export function Navbar({ isConnected, lastUpdated, activePage }: NavbarProps) {
         </div>
       </div>
     </header>
+    {priceNotice && <div role="status" style={{ padding: "8px 16px", fontSize: "12px", color: "var(--text-2)", background: "var(--bg-card)", borderBottom: "1px solid var(--border)" }}>{priceNotice}</div>}
+    </>
   );
 }

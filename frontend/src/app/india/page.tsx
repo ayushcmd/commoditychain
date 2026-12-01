@@ -6,10 +6,16 @@ import { usePrices } from "@/hooks/usePrices";
 
 interface CityPrice { city: string; state: string; petrol: number; diesel: number; }
 interface IndiaData  {
+  crude_source: string;
+  crude_data_status: string;
+  crude_source_timestamp: string | null;
   crude_reference: number; crude_current: number; crude_deviation: number;
   adjustment_inr: number; cities: CityPrice[];
 }
 interface MacroData {
+  crude_source: string;
+  crude_data_status: string;
+  crude_source_timestamp: string | null;
   macro: Record<string, number>;
   price_breakdown: Record<string, number>;
 }
@@ -26,7 +32,7 @@ const MACRO_LABELS: Record<string, { label: string; unit: string; prefix?: strin
 };
 
 export default function IndiaPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [indiaData, setIndiaData] = useState<IndiaData | null>(null);
   const [macroData, setMacroData] = useState<MacroData | null>(null);
   const [loading,   setLoading]   = useState(true);
@@ -57,7 +63,7 @@ export default function IndiaPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="India" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="India" />
 
       <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
@@ -70,7 +76,7 @@ export default function IndiaPage() {
           <div style={{ background: isUp ? "var(--down-dim)" : "var(--up-dim)", border: `0.5px solid ${isUp ? "rgba(239,68,68,0.25)" : "rgba(34,197,94,0.25)"}`, borderRadius: "12px", padding: "1rem 1.25rem", marginBottom: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <div>
               <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                Crude WTI is <strong>{isUp ? "above" : "below"}</strong> reference price (${indiaData.crude_reference}/barrel)
+                {indiaData.crude_source === "reference_assumption" ? "Reference assumption (provider unavailable)" : `Yahoo Finance crude (${indiaData.crude_data_status})`} is <strong>{isUp ? "above" : "below"}</strong> reference price (${indiaData.crude_reference}/barrel)
               </div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "18px", fontWeight: 600, color: isUp ? "var(--down)" : "var(--up)" }}>
                 {isUp ? "+" : ""}{indiaData.crude_deviation.toFixed(2)} USD/barrel deviation
@@ -171,7 +177,7 @@ export default function IndiaPage() {
             {/* Macro indicators */}
             {macroData && (
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem" }}>
-                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro (adjusted for crude)</div>
+                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro (modeled estimates; {macroData.crude_source === "reference_assumption" ? "reference assumption" : macroData.crude_data_status + " crude quote"})</div>
                 {Object.entries(macroData.macro)
                   .filter(([k]) => MACRO_LABELS[k])
                   .map(([key, val]) => {

@@ -15,7 +15,7 @@ const CURRENCY_NAMES: Record<string, string> = {
 };
 
 export default function ConverterPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [rates, setRates] = useState<FxRates>({});
   const [loadingRates, setLoadingRates] = useState(true);
 
@@ -93,7 +93,7 @@ export default function ConverterPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Converter" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Converter" />
 
       <main style={{ maxWidth: "900px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "2rem" }}>

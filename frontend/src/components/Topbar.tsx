@@ -5,11 +5,13 @@ interface TopbarProps {
   subtitle: string;
   isConnected: boolean;
   lastUpdated: Date | null;
+  priceNotice?: string;
   actions?: React.ReactNode;
 }
 
-export function Topbar({ title, subtitle, isConnected, lastUpdated, actions }: TopbarProps) {
+export function Topbar({ title, subtitle, isConnected, lastUpdated, actions, priceNotice }: TopbarProps) {
   return (
+    <>
     <div className="app-topbar">
       {/* Title & Subtitle */}
       <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
@@ -40,16 +42,18 @@ export function Topbar({ title, subtitle, isConnected, lastUpdated, actions }: T
           )}
         </div>
         <span style={{ fontSize: "11px", fontWeight: 500, color: isConnected ? "var(--up)" : "var(--text-3)" }}>
-          {isConnected ? "Live" : "Polling"}
+          {isConnected ? "Socket connected" : "Polling"}
         </span>
         {lastUpdated && (
           <span style={{ fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
-            {lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+            Quote {lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>
         )}
       </div>
 
       {actions}
     </div>
+    {priceNotice && <div role="status" style={{ padding: "8px 16px", fontSize: "12px", color: "var(--text-2)", background: "var(--bg-card)", borderBottom: "1px solid var(--border)" }}>{priceNotice}</div>}
+    </>
   );
 }

@@ -28,7 +28,7 @@ function timeAgo(iso: string) {
 }
 
 export default function NewsPage() {
-  const { isConnected, lastUpdated } = usePrices();
+  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -43,7 +43,7 @@ export default function NewsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="News" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="News" />
 
       <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>

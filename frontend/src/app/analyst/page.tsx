@@ -31,7 +31,7 @@ const SUGGESTED = [
 ];
 
 export default function AnalystPage() {
-  const { isConnected, lastUpdated } = usePrices();
+  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [persona, setPersona] = useState<Persona>("normal");
@@ -83,14 +83,14 @@ export default function AnalystPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)", display: "flex", flexDirection: "column" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Analyst" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Analyst" />
 
       <main style={{ maxWidth: "820px", margin: "0 auto", width: "100%", padding: "2rem 1.5rem 0", flex: 1, display: "flex", flexDirection: "column" }}>
 
         {/* Header */}
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>AI Price Analyst</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ask anything about commodity markets — powered by Groq Llama 3.3 70B with live price context</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ask anything about commodity markets — powered by Groq Llama 3.3 70B with timestamped provider price context</p>
         </div>
 
         {/* Persona selector */}

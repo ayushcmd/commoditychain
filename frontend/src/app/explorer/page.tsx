@@ -38,7 +38,7 @@ function MiniChart({ data, width, height }: { data: { timestamp: string; price: 
 }
 
 export default function ExplorerPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [selected, setSelected] = useState<string>("gold");
   const [range, setRange] = useState<Range>("1M");
   const { has, add, remove, get } = useWatchlist();
@@ -69,7 +69,7 @@ export default function ExplorerPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Explorer" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Explorer" />
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: "260px 1fr", gap: "20px" }}>
 
@@ -110,6 +110,7 @@ export default function ExplorerPage() {
                   </div>
                   <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
                     <span style={{ fontFamily: "var(--font-mono)", fontSize: "32px", fontWeight: 600, color: "var(--text-primary)", letterSpacing: "-0.03em" }}>{formatPrice(commodity.price, commodity.currency)}</span>
+                    <span style={{ fontSize: "11px", color: "var(--text-2)" }}>{commodity.isStale ? "Stale" : "Provider quote"} · Yahoo Finance · {commodity.sourceTimestamp ? new Date(commodity.sourceTimestamp).toLocaleString("en-IN") : "Unknown time"}</span>
                     <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: positive ? "var(--up)" : "var(--down)", background: positive ? "var(--up-dim)" : "var(--down-dim)", padding: "3px 10px", borderRadius: "6px" }}>{formatPercent(commodity.changePercent)} {formatChange(commodity.change, commodity.currency)}</span>
                   </div>
                   <div style={{ fontSize: "11px", color: "var(--text-tertiary)", marginTop: "4px", fontFamily: "var(--font-mono)" }}>{commodity.unit} · {commodity.currency}</div>
@@ -156,7 +157,7 @@ export default function ExplorerPage() {
                   { label: "PREV CLOSE", value: formatPrice(commodity.previousClose, commodity.currency), color: "var(--text-primary)" },
                   { label: "24H HIGH",   value: formatPrice(commodity.high24h, commodity.currency),       color: "var(--up)" },
                   { label: "24H LOW",    value: formatPrice(commodity.low24h, commodity.currency),        color: "var(--down)" },
-                  { label: "VOLUME",     value: commodity.volume > 0 ? commodity.volume.toLocaleString() : "N/A", color: "var(--text-secondary)" },
+                  { label: "VOLUME",     value: commodity.volume !== null ? commodity.volume.toLocaleString() : "N/A", color: "var(--text-secondary)" },
                 ].map(s => (
                   <div key={s.label} style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "9px", padding: "0.75rem 1rem" }}>
                     <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>{s.label}</div>

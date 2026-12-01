@@ -150,7 +150,7 @@ const ARTICLES: Article[] = [
 const DIFFICULTY_COLORS = { Beginner: "#22C55E", Intermediate: "#F59E0B", Advanced: "#EF4444" };
 
 export default function LearnPage() {
-  const { isConnected, lastUpdated } = usePrices();
+  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState("All");
 
@@ -160,7 +160,7 @@ export default function LearnPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Learn" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Learn" />
 
       <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: selected ? "300px 1fr" : "1fr", gap: "20px" }}>
 

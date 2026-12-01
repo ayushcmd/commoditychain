@@ -1,6 +1,7 @@
 import { VolatilityLevel, PricePoint } from "@/types";
 
-export function formatPrice(price: number, currency = "USD"): string {
+export function formatPrice(price: number | null, currency = "USD"): string {
+  if (price === null || !Number.isFinite(price)) return "—";
   return new Intl.NumberFormat("en-US", {
     style: "currency", currency,
     minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -17,7 +18,8 @@ export function formatPercent(pct: number): string {
   return `${sign}${pct.toFixed(2)}%`;
 }
 
-export function formatVolume(vol: number): string {
+export function formatVolume(vol: number | null): string {
+  if (vol === null || !Number.isFinite(vol)) return "N/A";
   if (vol >= 1_000_000) return `${(vol / 1_000_000).toFixed(1)}M`;
   if (vol >= 1_000)     return `${(vol / 1_000).toFixed(1)}K`;
   return vol.toFixed(0);
@@ -59,7 +61,8 @@ export function getSparklinePath(points: PricePoint[], w: number, h: number): st
   return `M${coords.join("L")}`;
 }
 
-export function timeAgo(iso: string): string {
+export function timeAgo(iso: string | null): string {
+  if (!iso) return "Unknown";
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
   if (diff < 60)   return `${diff}s ago`;
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;

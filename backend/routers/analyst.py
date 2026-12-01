@@ -47,22 +47,25 @@ class AnalystResponse(BaseModel):
     persona: str
     model: str
     live_context_used: bool
+    provider_context_used: bool = False
 
 
 def _build_price_context(commodities) -> str:
-    lines = ["Current live commodity prices:"]
+    lines = ["Observed provider quotes (may be delayed; never assume real-time):"]
     for c in commodities:
-        direction = "up" if c.changePercent >= 0 else "down"
-        lines.append(
-            f"  {c.name}: ${c.price:.2f} ({c.changePercent:+.2f}% today, {direction})"
-        )
+        if c.price is None or c.isSimulated:
+            lines.append(f"  {c.name}: unavailable")
+            continue
+        lines.append(f"  {c.name}: {c.currency} {c.price} {c.unit}; "
+                     f"source={c.source}; status={c.dataStatus}; observed={c.sourceTimestamp}")
     return "\n".join(lines)
 
 
 @router.post("/analyst", response_model=AnalystResponse)
 async def ask_analyst(req: AnalystRequest):
     persona = req.persona if req.persona in PERSONA_PROMPTS else "normal"
-    system_prompt = PERSONA_PROMPTS[persona]
+    system_prompt = PERSONA_PROMPTS[persona] + (" Never describe provider quotes as live. "
+        "Disclose stale or missing prices and their timestamps. Do not invent market data.")
 
     # Inject live prices as context
     commodities = await get_all_prices()
@@ -113,7 +116,8 @@ async def ask_analyst(req: AnalystRequest):
             answer=answer,
             persona=persona,
             model=MODEL,
-            live_context_used=bool(price_context),
+            live_context_used=False,
+            provider_context_used=any(c.price is not None and not c.isSimulated for c in commodities),
         )
 
     except Exception as exc:
