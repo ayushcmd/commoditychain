@@ -83,4 +83,5 @@ export const CATEGORY_LABELS: Record<string, string> = {
 export const POLL_INTERVAL_MS = 60_000;
 export const WS_RECONNECT_DELAY_MS = 3_000;
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-export const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8000";
+// Derive the socket origin from the REST origin unless an explicit override is configured.
+export const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL ?? API_BASE_URL.replace(/^http/i, "ws");
