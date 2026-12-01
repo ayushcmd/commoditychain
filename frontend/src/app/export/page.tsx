@@ -6,7 +6,7 @@ import { usePrices } from "@/hooks/usePrices";
 import { formatPrice, formatPercent } from "@/lib/utils";
 
 export default function ExportPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [downloading, setDownloading] = useState<string | null>(null);
 
   const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -38,7 +38,7 @@ export default function ExportPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Export" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Export" />
 
       <main style={{ maxWidth: "900px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>

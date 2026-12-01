@@ -38,14 +38,14 @@ function Bar({ baseline, shocked, isPositive }: { baseline: number; shocked: num
 }
 
 export default function SimulatorPage() {
-  const { commodities, isConnected, lastUpdated } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [selectedId, setSelectedId] = useState("crude-wti");
   const [shockPrice, setShockPrice] = useState<number | null>(null);
   const [result, setResult] = useState<SimResult | null>(null);
   const [loading, setLoading] = useState(false);
 
   const commodity = commodities.find(c => c.id === selectedId);
-  const basePrice = commodity?.price ?? 82.5;
+  const basePrice = commodity?.price ?? 0;
 
   // Init shock price when commodity loads
   useEffect(() => {
@@ -92,7 +92,7 @@ export default function SimulatorPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} activePage="Simulator" />
+      <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Simulator" />
 
       <main style={{ maxWidth: "960px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
@@ -119,40 +119,40 @@ export default function SimulatorPage() {
         <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.5rem", marginBottom: "1.25rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "1.5rem" }}>
             <div>
-              <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>BASE PRICE (CURRENT)</div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "20px", fontWeight: 600, color: "var(--text-primary)" }}>{formatPrice(basePrice)}</div>
+              <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>{commodity ? (commodity.isStale ? "BASE PRICE (STALE QUOTE)" : "BASE PRICE (PROVIDER QUOTE)") : "BASE PRICE UNAVAILABLE"}</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "20px", fontWeight: 600, color: "var(--text-primary)" }}>{formatPrice(commodity ? basePrice : null)}</div>
             </div>
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>PRICE CHANGE</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "16px", fontWeight: 600, color: isIncrease ? "var(--down)" : "var(--up)" }}>
-                {isIncrease ? "+" : ""}{formatPrice(priceChange)} ({priceChangePct.toFixed(1)}%)
+                {commodity ? `${isIncrease ? "+" : ""}${formatPrice(priceChange)} (${priceChangePct.toFixed(1)}%)` : "—"}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>SHOCK PRICE</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "20px", fontWeight: 600, color: isIncrease ? "var(--down)" : "var(--up)" }}>
-                {shockPrice !== null ? formatPrice(shockPrice) : "—"}
+                {commodity && shockPrice !== null ? formatPrice(shockPrice) : "—"}
               </div>
             </div>
           </div>
 
           {/* Slider */}
           <div style={{ padding: "0 4px" }}>
-            <input type="range" min={sliderMin} max={sliderMax} step={0.5}
+            <input type="range" disabled={!commodity} min={sliderMin} max={sliderMax} step={0.5}
               value={shockPrice ?? basePrice}
               onChange={e => setShockPrice(parseFloat(e.target.value))}
               style={{ width: "100%", accentColor: "var(--orange-mid)", height: "6px" }} />
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px" }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>{formatPrice(sliderMin)}</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>{formatPrice(commodity ? sliderMin : null)}</span>
               <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>Base: {formatPrice(basePrice)}</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>{formatPrice(sliderMax)}</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>{formatPrice(commodity ? sliderMax : null)}</span>
             </div>
           </div>
 
           {/* Quick presets */}
           <div style={{ display: "flex", gap: "6px", marginTop: "1rem", flexWrap: "wrap" }}>
             {[-30, -20, -10, 0, +10, +20, +30, +50].map(pct => (
-              <button key={pct} onClick={() => setShockPrice(Math.round(basePrice * (1 + pct / 100) * 100) / 100)}
+              <button key={pct} disabled={!commodity} onClick={() => setShockPrice(Math.round(basePrice * (1 + pct / 100) * 100) / 100)}
                 style={{ background: pct === 0 ? "var(--surface-orange)" : "var(--bg-elevated)", border: pct === 0 ? "0.5px solid var(--orange-border)" : "0.5px solid var(--border)", borderRadius: "6px", padding: "4px 10px", fontSize: "11px", fontWeight: 500, color: pct < 0 ? "var(--up)" : pct > 0 ? "var(--down)" : "var(--orange-mid)", cursor: "pointer", fontFamily: "var(--font-ui)" }}>
                 {pct === 0 ? "Reset" : `${pct > 0 ? "+" : ""}${pct}%`}
               </button>
@@ -161,7 +161,7 @@ export default function SimulatorPage() {
         </div>
 
         {/* Metrics grid */}
-        {result && (
+        {result && commodity && result.commodity_id === selectedId && result.base_price === basePrice && (
           <div>
             <div style={{ fontSize: "12px", color: "var(--text-tertiary)", marginBottom: "10px", fontFamily: "var(--font-mono)" }}>
               India macro impact — {isIncrease ? "price increase" : "price drop"} scenario

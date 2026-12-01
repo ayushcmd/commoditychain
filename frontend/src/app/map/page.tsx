@@ -59,7 +59,7 @@ function isVisible(iso: string, filter: string): boolean {
 }
 
 export default function MapPage() {
-  const { isConnected, lastUpdated } = usePrices();
+  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const svgRef = useRef<SVGSVGElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered,  setHovered]  = useState<string | null>(null);
@@ -169,7 +169,7 @@ export default function MapPage() {
 
   return (
     <>
-      <Topbar title="Global Map" subtitle="Commodity trade by country" isConnected={isConnected} lastUpdated={lastUpdated} />
+      <Topbar title="Global Map" subtitle="Commodity trade by country" isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} />
       <div className="app-content">
         <div style={{ marginBottom:"1.25rem" }}>
           <h1 style={{ fontSize:"22px",fontWeight:700,color:"var(--text-1)",letterSpacing:"-0.03em",marginBottom:"3px" }}>Global Commodity Map</h1>

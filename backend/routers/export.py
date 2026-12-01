@@ -11,6 +11,11 @@ from services.commodity_service import get_all_prices, get_price_by_id
 
 router = APIRouter(prefix="/api", tags=["export"])
 
+PROVENANCE = ("source", "sourceTimestamp", "fetchedAt", "dataStatus", "isStale", "isSimulated")
+
+def _provenance(c):
+    return {key: getattr(c, key) for key in PROVENANCE}
+
 
 @router.get("/export/{commodity_id}")
 async def export_prices(
@@ -32,6 +37,7 @@ async def export_prices(
             "unit": commodity.unit,
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "current_price": commodity.price,
+            **_provenance(commodity),
             "history": [{"date": p.timestamp[:10], "price": p.price} for p in history],
         }
         return StreamingResponse(
@@ -43,9 +49,11 @@ async def export_prices(
     # CSV
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["date", "price", "currency", "commodity", "unit"])
+    writer.writerow(["date", "price", "currency", "commodity", "unit", *PROVENANCE])
     for p in history:
-        writer.writerow([p.timestamp[:10], p.price, commodity.currency, commodity.name, commodity.unit])
+        writer.writerow([p.timestamp[:10], p.price, commodity.currency, commodity.name, commodity.unit, *_provenance(commodity).values()])
+    if not history:
+        writer.writerow([None, None, commodity.currency, commodity.name, commodity.unit, *_provenance(commodity).values()])
 
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode()),
@@ -69,6 +77,7 @@ async def export_all(format: str = Query(default="csv", enum=["csv", "json"])):
                     "price": c.price, "change_pct": c.changePercent,
                     "currency": c.currency, "unit": c.unit,
                     "high_24h": c.high24h, "low_24h": c.low24h,
+                    **_provenance(c),
                 }
                 for c in commodities
             ],
@@ -81,9 +90,9 @@ async def export_all(format: str = Query(default="csv", enum=["csv", "json"])):
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["id", "name", "ticker", "price", "change_pct", "currency", "unit", "high_24h", "low_24h"])
+    writer.writerow(["id", "name", "ticker", "price", "change_pct", "currency", "unit", "high_24h", "low_24h", *PROVENANCE])
     for c in commodities:
-        writer.writerow([c.id, c.name, c.ticker, c.price, c.changePercent, c.currency, c.unit, c.high24h, c.low24h])
+        writer.writerow([c.id, c.name, c.ticker, c.price, c.changePercent, c.currency, c.unit, c.high24h, c.low24h, *_provenance(c).values()])
 
     return StreamingResponse(
         io.BytesIO(output.getvalue().encode()),

@@ -1,20 +1,34 @@
-export interface Commodity {
+export interface CommodityQuote {
   id: string;
   name: string;
   ticker: string;
   unit: string;
   category: "energy" | "metals" | "agriculture" | "other";
+  price: number | null;
+  previousClose: number | null;
+  change: number | null;
+  changePercent: number | null;
+  high24h: number | null;
+  low24h: number | null;
+  volume: number | null;
+  marketStatus: "open" | "closed" | "pre-market" | "unknown";
+  lastUpdated: string | null;
+  source: "yahoo_finance" | null;
+  sourceTimestamp: string | null;
+  fetchedAt: string | null;
+  dataStatus: "provider" | "stale" | "unavailable";
+  isStale: boolean;
+  isSimulated: boolean;
+  history: PricePoint[];
+  currency: string;
+}
+
+// Numeric consumers may only receive complete, observed quotes.
+export interface Commodity extends CommodityQuote {
   price: number;
   previousClose: number;
   change: number;
   changePercent: number;
-  high24h: number;
-  low24h: number;
-  volume: number;
-  marketStatus: "open" | "closed" | "pre-market";
-  lastUpdated: string;
-  history: PricePoint[];
-  currency: string;
 }
 
 export interface PricePoint {

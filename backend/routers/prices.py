@@ -31,6 +31,7 @@ async def ticker():
             "price": c.price,
             "changePercent": c.changePercent,
             "currency": c.currency,
+            **c.model_dump(include={"source", "sourceTimestamp", "fetchedAt", "dataStatus", "isStale", "isSimulated"}),
         }
         for c in commodities
     ]
