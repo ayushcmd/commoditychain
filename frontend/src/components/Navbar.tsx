@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useTheme } from "@/hooks/useTheme";
 import { useRouter, usePathname } from "next/navigation";
 import { useState } from "react";
@@ -58,12 +59,7 @@ export function Navbar({ isConnected, lastUpdated, activePage }: NavbarProps) {
 
         {/* Logo */}
         <div onClick={() => router.push("/")} style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", flexShrink: 0 }}>
-          <div style={{ width: "28px", height: "28px", background: "var(--orange-mid)", borderRadius: "7px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M2 10L5 6L8 8L12 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="12" cy="3" r="1.5" fill="#fff" />
-            </svg>
-          </div>
+          <Image src="/logo.svg" width={28} height={28} alt="" unoptimized />
           <span style={{ fontWeight: 600, fontSize: "15px", letterSpacing: "-0.02em", color: "var(--text-primary)" }}>CommodityChain</span>
         </div>
 
