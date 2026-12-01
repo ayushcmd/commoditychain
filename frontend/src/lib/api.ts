@@ -47,7 +47,7 @@ function parseNewsFeed(value: unknown, commodity: string): NewsFeed {
 }
 
 export const api = {
-  getPrices:      ()            => get<CommodityQuote[]>("/api/prices"),
+  getPrices:      (signal?: AbortSignal) => get<CommodityQuote[]>("/api/prices", signal),
   getCommodity:   (id: string)  => get<CommodityQuote>(`/api/prices/${id}`),
   getTicker:      ()            => get<Pick<CommodityQuote, "id" | "name" | "price" | "changePercent" | "currency" | "source" | "sourceTimestamp" | "fetchedAt" | "dataStatus" | "isStale" | "isSimulated">[]>("/api/ticker"),
   getNews:        async (commodity = "all", signal?: AbortSignal) =>
