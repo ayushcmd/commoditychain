@@ -7,6 +7,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Load local configuration before routers read credentials. Hosted env takes precedence.
+load_dotenv()
+
 from routers.prices      import router as prices_router
 from routers.websocket   import router as ws_router, _broadcast_loop
 from routers.news        import router as news_router
@@ -17,7 +20,6 @@ from routers.export      import router as export_router
 from routers.india       import router as india_router
 from routers.correlation import router as correlation_router
 
-load_dotenv()
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
@@ -25,35 +27,41 @@ logging.basicConfig(
 )
 logger = logging.getLogger("main")
 
-ALLOWED_ORIGINS = os.getenv(
-    "ALLOWED_ORIGINS",
-    "*",
-).split(",")
+ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",") if origin.strip()]
+
+
+async def _warm_cache():
+    from services.commodity_service import get_all_prices
+    try:
+        data = await get_all_prices()
+        logger.info("Initial price snapshot: %d records", len(data))
+    except Exception as exc:
+        logger.warning("Cache warm failed: %s", type(exc).__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from services.commodity_service import stop_price_refresh
     logger.info("Starting CommodityChain backend v4")
-    from services.commodity_service import get_all_prices
+    # Accept HTTP requests immediately; a provider outage must not block startup.
+    tasks = [
+        asyncio.create_task(_warm_cache(), name="price-cache-warmup"),
+        asyncio.create_task(_broadcast_loop(), name="price-broadcast"),
+    ]
     try:
-        data = await get_all_prices()
-        logger.info("Warm cache: %d commodities loaded", len(data))
-    except Exception as exc:
-        logger.warning("Cache warm failed: %s", exc)
-    task = asyncio.create_task(_broadcast_loop())
-    yield
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        pass
+        yield
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await stop_price_refresh()
 
 
 app = FastAPI(title="CommodityChain API", version="4.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

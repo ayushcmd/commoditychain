@@ -26,7 +26,8 @@ STALE_AFTER = timedelta(minutes=30)
 _cache: dict[str, Commodity] = {}
 _last_real: dict[str, Commodity] = {}
 _cache_ts: datetime | None = None
-_refresh_lock = asyncio.Lock()
+_refresh_task: asyncio.Task | None = None
+REQUEST_WAIT_SECONDS = 8
 
 
 def _now() -> datetime:
@@ -132,15 +133,75 @@ def _stale() -> bool:
     return _cache_ts is None or (_now() - _cache_ts).total_seconds() >= CACHE_TTL
 
 
-async def get_all_prices() -> list[Commodity]:
+def _cached_snapshot(*, refreshing: bool = False) -> list[Commodity]:
+    """Always return configured identities, with no invented numeric data."""
+    result = []
+    for cfg in COMMODITIES_CONFIG:
+        quote = _cache.get(cfg["id"])
+        if quote is None:
+            quote = Commodity(**_identity(cfg), dataStatus="unavailable")
+        elif refreshing and quote.dataStatus == "provider":
+            quote = quote.model_copy(update={"dataStatus": "stale", "isStale": True})
+        result.append(_mark_age(quote))
+    return result
+
+
+def cache_readiness() -> dict:
+    """Read only process-local state; never contact an upstream provider."""
+    records = _cached_snapshot(refreshing=_stale())
+    counts = {status: sum(c.dataStatus == status for c in records)
+              for status in ("provider", "stale", "unavailable")}
+    complete = [c for c in records if c.source == "yahoo_finance" and not c.isSimulated
+                and all(v is not None and math.isfinite(v)
+                        for v in (c.price, c.previousClose, c.change, c.changePercent))]
+    refreshing = _refresh_task is not None and not _refresh_task.done()
+    if not complete:
+        status = "warming" if refreshing or _cache_ts is None else "unavailable"
+    else:
+        status = "ready" if len(complete) == len(records) and counts["provider"] == len(records) else "degraded"
+    return {
+        "status": status,
+        "marketData": {
+            "configured": len(records), **counts, "usableQuotes": len(complete),
+            "refreshInProgress": refreshing,
+            "cacheUpdatedAt": _cache_ts.isoformat() if _cache_ts else None,
+        },
+    }
+
+
+async def _refresh_cache():
     global _cache, _cache_ts
+    try:
+        fresh = await _fetch_all()
+        _cache = {c.id: c for c in fresh}
+        _cache_ts = _now()
+    except Exception as exc:
+        logger.warning("Price refresh failed: %s", type(exc).__name__)
+        # Preserve prior genuine observations and avoid a tight retry loop.
+        _cache = {c.id: c for c in _cached_snapshot(refreshing=True)}
+        _cache_ts = _now()
+
+
+async def get_all_prices() -> list[Commodity]:
+    global _refresh_task
     if _stale():
-        async with _refresh_lock:
-            if _stale():
-                fresh = await _fetch_all()
-                _cache = {c.id: c for c in fresh}
-                _cache_ts = _now()
-    return [_mark_age(c) for c in _cache.values()]
+        # No await between checking and publishing the task; one refresh per event loop.
+        if _refresh_task is None or _refresh_task.done():
+            _refresh_task = asyncio.create_task(_refresh_cache(), name="commodity-refresh")
+        try:
+            # A timed-out/disconnected caller must not cancel other callers' refresh.
+            await asyncio.wait_for(asyncio.shield(_refresh_task), timeout=REQUEST_WAIT_SECONDS)
+        except asyncio.TimeoutError:
+            return _cached_snapshot(refreshing=True)
+    return _cached_snapshot()
+
+
+async def stop_price_refresh():
+    global _refresh_task
+    task, _refresh_task = _refresh_task, None
+    if task is not None and not task.done():
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def get_price_by_id(cid: str) -> Commodity | None:

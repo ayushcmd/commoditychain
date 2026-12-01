@@ -1,13 +1,14 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from models.commodity import Commodity
-from services.commodity_service import get_all_prices, get_price_by_id
+from services.commodity_service import get_all_prices, get_price_by_id, cache_readiness
 
 router = APIRouter(prefix="/api", tags=["prices"])
 
 
 @router.get("/prices", response_model=list[Commodity])
 async def list_prices():
-    """Return all commodity prices (served from cache, TTL 55s)."""
+    """Return all commodity prices (served from cache, TTL 60s)."""
     return await get_all_prices()
 
 
@@ -39,4 +40,12 @@ async def ticker():
 
 @router.get("/health")
 async def health():
+    """Process liveness only: safe for platform health checks."""
     return {"status": "ok"}
+
+
+@router.get("/ready")
+async def readiness():
+    """Market-data readiness without external network calls."""
+    report = cache_readiness()
+    return JSONResponse(report, status_code=200 if report["marketData"]["usableQuotes"] else 503)

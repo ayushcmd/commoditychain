@@ -36,12 +36,11 @@
 | Styling | Custom CSS variable design system (dark + light) |
 | Backend | FastAPI + WebSockets |
 | AI | Groq Llama 3.3 70B (free tier) |
-| Price data | Twelve Data API (real-time) |
-| Metals fallback | metals.live |
+| Price data | Yahoo Finance (provider observations, potentially delayed) |
 | FX rates | open.er-api.com |
 | News | NewsAPI + clearly marked cached feed (no mock fallback) |
 | Frontend host | Vercel |
-| Backend host | Azure App Service (B1 · Central India) |
+| Backend host | Azure App Service (existing); Render Free migration pending verification |
 | CI/CD | GitHub Actions |
 
 ---
@@ -72,7 +71,6 @@ Open `http://localhost:3000` · API docs at `http://localhost:8000/docs`
 ```
 ALLOWED_ORIGINS=http://localhost:3000
 GROQ_API_KEY=           # console.groq.com — free
-TWELVE_DATA_KEY=        # twelvedata.com — free tier
 NEWS_API_KEY=           # newsapi.org — optional
 WEBSITES_PORT=8000
 ```
@@ -90,9 +88,12 @@ NEXT_PUBLIC_WS_URL=ws://localhost:8000
 | Layer | Platform | Notes |
 |---|---|---|
 | Frontend | Vercel | Auto-deploy on push to `main` |
-| Backend | Azure App Service B1 | GitHub Actions CI/CD via `.github/workflows/main_commoditychain-api.yml` |
+| Backend (existing) | Azure App Service | Existing GitHub Actions workflow remains enabled; deployment authentication currently blocked |
+| Backend (candidate) | Render Free | Staged migration; see [deployment and verification guide](docs/render-migration.md) |
 
-**Azure App Service settings:**
+**Render migration:** root `render.yaml` defines a single free Python service, with manual deployment until verification. Do not change production Vercel variables or disable Azure until the candidate is verified.
+
+**Azure App Service settings (existing):**
 - Runtime: Python 3.11 · Linux
 - Startup command: `uvicorn main:app --host 0.0.0.0 --port 8000`
 - Always On: enabled
@@ -104,6 +105,8 @@ NEXT_PUBLIC_WS_URL=ws://localhost:8000
 
 | Method | Route | Description |
 |---|---|---|
+| GET | `/api/health` | Process liveness (no provider calls) |
+| GET | `/api/ready` | Cached market-data readiness (503 until usable quotes exist) |
 | GET | `/api/prices` | All commodity prices |
 | GET | `/api/prices/:id` | Single commodity |
 | GET | `/api/news` | News feed with source, availability and fetch timestamp |
@@ -125,7 +128,7 @@ commoditychain/
     main.py                    # FastAPI app, 9 routers
     requirements.txt
     services/
-      commodity_service.py     # Twelve Data + GBM fallback
+      commodity_service.py     # Yahoo Finance, explicit stale/unavailable states
     routers/
       prices.py / websocket.py / news.py / fx.py
       analyst.py / simulator.py / export.py
@@ -158,7 +161,7 @@ commoditychain/
 ---
 
 *Built by Ayush Raj
-*Stack: Next.js 14 · FastAPI · Groq · Twelve Data · Vercel · Azure*
+*Stack: Next.js 14 · FastAPI · Groq · Yahoo Finance · Vercel · Azure / planned Render*
 
 <!-- open-workers:bottom:start -->
 ## License

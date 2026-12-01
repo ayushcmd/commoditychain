@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'backend/**'
+      - 'render.yaml'
       - 'frontend/**'
       - '.github/workflows/price-provenance.yml'
   workflow_dispatch:
