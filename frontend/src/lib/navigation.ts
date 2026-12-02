@@ -10,7 +10,7 @@ export const NAV_GROUPS = [
   { label: "Intelligence", items: [
     { label: "Calendar", href: "/calendar" }, { label: "News", href: "/news" }, { label: "Learn", href: "/learn" },
     { label: "Analyst", href: "/analyst" }, { label: "Simulator", href: "/simulator" },
-    { label: "India", href: "/india" },
+    { label: "India", href: "/india" }, { label: "About", href: "/about" },
   ] },
 ];
 export function isActiveRoute(href: string, pathname: string) {
