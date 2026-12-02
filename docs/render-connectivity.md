@@ -1,3 +1,7 @@
 # Render production connectivity checklist
 
-The production fallback API origin is https://commoditychain-1xwi.onrender.com; development still defaults to localhost. Explicit NEXT_PUBLIC_API_URL and NEXT_PUBLIC_WS_URL override defaults. In Vercel, set the production variables to the Render HTTPS and WSS origins (no /api suffix), remove obsolete Azure overrides, and redeploy. Render must allow the exact frontend origin in ALLOWED_ORIGINS. Deploy latest main manually if auto-deploy is disabled. Verify /api/health, /api/ready and /api/prices independently. A valid unavailable quote array is distinct from a network/CORS/HTTP/invalid-payload error. Yahoo rate limits are still possible; this change does not fabricate prices or guarantee provider recovery. Azure workflow remains unchanged.
+All production builds use https://commoditychain-1xwi.onrender.com and derive wss://commoditychain-1xwi.onrender.com from it. Local development uses localhost:8000. No independently configurable backend URL remains; old NEXT_PUBLIC_API_URL and NEXT_PUBLIC_WS_URL settings are ignored and may be deleted from Vercel/Netlify environments after verifying the current deployment.
+
+Render must allow the exact frontend origin in ALLOWED_ORIGINS. Deploy latest verified main manually when backend code changes. Verify /api/health, /api/ready, /api/prices and WebSocket /ws/prices. A valid unavailable quote array is distinct from a network/CORS/HTTP/invalid-payload error. Provider rate limits and stale quotes are still possible; no fabricated prices or guaranteed recovery.
+
+See [Render deployment](render-migration.md) and [manual production smoke](production-smoke.md). No alternate hosted backend or cloud deployment workflow is needed.

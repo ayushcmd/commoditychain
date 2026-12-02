@@ -114,5 +114,4 @@ pip-log.txt
 *.zip
 *.tar.gz
 *.rar
-Procfile.txt
 pyvenv.cfg

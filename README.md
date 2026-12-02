@@ -29,7 +29,7 @@ Commodity market research platform with timestamped energy and metals futures ob
 
 ## Stack and deployment
 
-Next.js 14 and TypeScript frontend on Vercel; FastAPI, Python 3.11 and WebSockets on Render Free. Yahoo Finance futures provider, ExchangeRate-API, NewsAPI and optional Groq and EIA API integrations. Next.js 14 is outside the supported release lifecycle; a tested supported-version migration is required before declaring launch security complete. Existing Azure configuration is retained, not the current frontend default. See [render migration](docs/render-migration.md), [connectivity](docs/render-connectivity.md) and [launch readiness](docs/launch-readiness.md).
+Next.js 14 and TypeScript frontend on Vercel; FastAPI, Python 3.11 and WebSockets on Render Free. Yahoo Finance futures provider, ExchangeRate-API, NewsAPI and optional Groq and EIA API integrations. Next.js 14 is outside the supported release lifecycle; a tested supported-version migration is required before declaring launch security complete. Render is the sole supported hosted backend; see [Render deployment](docs/render-migration.md), [connectivity](docs/render-connectivity.md) and [launch readiness](docs/launch-readiness.md).
 
 ## Local development
 
@@ -63,14 +63,11 @@ NEWS_API_KEY=
 EIA_API_KEY=
 ```
 
-Frontend .env.local (public URLs only, no secrets):
+Frontend needs no backend URL environment variables. Development uses http://localhost:8000 and ws://localhost:8000; production builds (including deploy previews) use the fixed Render origin and its derived WSS origin.
 
-```dotenv
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000
-```
+Production Render environment: exact Vercel origin in ALLOWED_ORIGINS; configure provider keys privately. Render uses the assigned PORT and a single worker. Manual deployments are intentional; confirm deployed SHA after backend changes. Production frontend always uses the Render HTTPS/WSS origin. Obsolete backend URL overrides are ignored. EIA spot reference is optional and separate from the futures stream; current upstream timeout is deferred, not resolved.
 
-Production Render environment: exact Vercel origin in ALLOWED_ORIGINS; configure provider keys privately. Render uses the assigned PORT and a single worker. Manual deployments are intentional; confirm deployed SHA after backend changes. Production frontend defaults to the Render HTTPS/WSS origin if no explicit URL is configured. EIA spot reference is optional and separate from the futures stream; current upstream timeout is deferred, not resolved.
+See [Render-only cleanup and owner checklist](docs/render-only-deployment.md) for removing unused dashboard configuration safely.
 
 ## Checks
 
