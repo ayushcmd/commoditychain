@@ -259,7 +259,7 @@ export default function DashboardPage() {
 
         {/* Footer */}
         <div style={{ marginTop: "2.5rem", paddingTop: "1.25rem", borderTop: "0.5px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
-          <span>CommodityChain v4 — Data: Yahoo Finance (no simulated fallback)</span>
+          <span>CommodityChain v4 — Data: Yahoo Finance (no simulated fallback) · <Link href="/about" prefetch={false}>About &amp; methodology</Link></span>
           <span>Prices indicative — not financial advice</span>
         </div>
       </div>

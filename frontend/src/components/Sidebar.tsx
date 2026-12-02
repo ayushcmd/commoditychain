@@ -9,7 +9,7 @@ import { useTheme } from "@/hooks/useTheme";
 const ICONS: Record<string, React.ReactNode> = {
   "/": <DashIcon />, "/explorer": <ExplorerIcon />, "/map": <MapIcon />, "/correlation": <CorrIcon />,
   "/converter": <ConvIcon />, "/watchlist": <WatchIcon />, "/alerts": <AlertIcon />, "/export": <ExportIcon />, "/reports": <ReportIcon />,
-  "/calendar": <CalendarIcon />, "/news": <NewsIcon />, "/learn": <LearnIcon />, "/analyst": <AIIcon />, "/simulator": <SimIcon />, "/india": <IndiaIcon />,
+  "/calendar": <CalendarIcon />, "/news": <NewsIcon />, "/learn": <LearnIcon />, "/analyst": <AIIcon />, "/simulator": <SimIcon />, "/india": <IndiaIcon />, "/about": <AboutIcon />,
 };
 const NAV = NAV_GROUPS.map(g => ({ group: g.label, items: g.items.map(i => ({ ...i, icon: ICONS[i.href] })) }));
 
@@ -108,3 +108,5 @@ function IndiaIcon()   { return <svg width="14" height="14" viewBox="0 0 14 14" 
 function CalendarIcon(){ return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1.5" y="2.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M4 1v3M10 1v3M2 6h10M4 9h2M8 9h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>; }
 
 function ReportIcon(){return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 1.5h5l3 3v8H3zM8 1.5v3h3M5 7h4M5 9h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>;}
+
+function AboutIcon(){return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M7 6.3v3.5M7 4.2h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>;}
