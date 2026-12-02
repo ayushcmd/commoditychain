@@ -43,6 +43,7 @@ export function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   style={{
                     width: "100%", display: "flex", alignItems: "center", gap: "10px",

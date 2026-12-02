@@ -6,8 +6,9 @@ import { dashboardCardIds, toggleFavorite, type DashboardCategory } from "@/lib/
 import { COMMODITIES_CONFIG } from "@/lib/constants";
 import { usePrices } from "@/hooks/usePrices";
 import { Topbar } from "@/components/Topbar";
-import { MarketHeatmap } from "@/components/MarketHeatmap";
-import { MarketIntelligence } from "@/components/MarketIntelligence";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { DeferredSection } from "@/components/DeferredSection";
 import { ReferencePrices } from "@/components/ReferencePrices";
 import {
   formatPrice, formatPercent, formatChange,
@@ -16,6 +17,9 @@ import {
 import { Commodity } from "@/types";
 
 
+
+const MarketHeatmap=dynamic(()=>import("@/components/MarketHeatmap").then(m=>m.MarketHeatmap),{ssr:false,loading:()=> <div className="card deferred-placeholder" role="status">Loading market heatmap…</div>});
+const MarketIntelligence=dynamic(()=>import("@/components/MarketIntelligence").then(m=>m.MarketIntelligence),{ssr:false,loading:()=> <div className="card deferred-placeholder" role="status">Loading market intelligence…</div>});
 
 /* ─── Mini bar chart ─────────────────────────────────────── */
 function BarChart({ data }: { data: { timestamp: string; price: number }[] }) {
@@ -168,8 +172,7 @@ export default function DashboardPage() {
         )}
 
         <DashboardPreferences {...preferences} />
-        {prefs.heatmap && <MarketHeatmap records={records} loading={loading} />}
-        {prefs.intelligence && <MarketIntelligence records={records} loading={loading} /> }
+
 
         {/* Main grid: cards left, movers + trend right */}
         <div className="dashboard-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: "16px", alignItems: "start" }}>
@@ -235,12 +238,12 @@ export default function DashboardPage() {
                   { label: "India Layer", href: "/india",     color: "#16A34A" },
                   { label: "Correlation", href: "/correlation", color: "#3B82F6" },
                 ].map(q => (
-                  <a key={q.href} href={q.href}
+                  <Link key={q.href} href={q.href} prefetch={false}
                     style={{ display: "block", background: `${q.color}10`, border: `0.5px solid ${q.color}30`, borderRadius: "9px", padding: "9px 10px", textDecoration: "none", transition: "all 0.15s" }}
                     onMouseEnter={e => { e.currentTarget.style.background = `${q.color}20`; e.currentTarget.style.transform = "translateY(-1px)"; }}
                     onMouseLeave={e => { e.currentTarget.style.background = `${q.color}10`; e.currentTarget.style.transform = "translateY(0)"; }}>
                     <div style={{ fontSize: "11px", fontWeight: 600, color: q.color }}>{q.label}</div>
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -248,6 +251,10 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        <div className="dashboard-analysis">
+          {loaded&&prefs.heatmap&&<DeferredSection title="Market heatmap"><MarketHeatmap records={records} loading={loading}/></DeferredSection>}
+          {loaded&&prefs.intelligence&&<DeferredSection title="Market intelligence"><MarketIntelligence records={records} loading={loading}/></DeferredSection>}
+        </div>
         {prefs.references && <ReferencePrices />}
 
         {/* Footer */}
