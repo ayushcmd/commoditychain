@@ -1,11 +1,18 @@
 import unittest
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from routers import india
 
 
 class IndiaSnapshotTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        fixture = Path(__file__).parent / "fixtures" / "india_snapshot_2026_12_02.json"
+        p = patch.object(india, "SNAPSHOT_PATH", fixture)
+        p.start()
+        self.addCleanup(p.stop)
+
     async def test_fuel_snapshot_independent_of_quote(self):
         q = SimpleNamespace(price=100, isSimulated=False, source="yahoo_finance", dataStatus="provider", sourceTimestamp="2026-12-02T00:00:00Z")
         with patch.object(india, "_today", return_value=date(2026,12,2)), patch.object(india, "get_price_by_id", new=AsyncMock(return_value=q)):
