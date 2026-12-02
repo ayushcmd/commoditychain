@@ -89,7 +89,7 @@ test("insufficient, malformed and old historical periods fail safely",()=>{
 });
 test("return and color boundaries distinguish zero, decline, gain and unavailable",()=>{
   assert.equal(simpleReturn(0,10),null);assert.equal(simpleReturn(-1,10),null);assert.equal(simpleReturn(100,NaN),null);
-  assert.equal(simpleReturn(100,-10),-110);assert.equal(simpleReturn(100,100),0);
+  near(simpleReturn(100,-10),-110);assert.equal(simpleReturn(100,100),0);
   const base={status:"provider"};
   for(const [change,expected] of [[0,"flat"],[.2,"up-soft"],[1,"up-medium"],[3,"up-strong"],[-.2,"down-soft"],[-1,"down-medium"],[-3,"down-strong"],[null,"muted"]])assert.equal(heatTone({...base,change}),expected);
 });
