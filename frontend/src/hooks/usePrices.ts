@@ -33,11 +33,14 @@ export function usePrices(): UsePricesReturn {
   const commodities = useMemo(() => records.filter((c): c is Commodity =>
     c.dataStatus !== "unavailable" && [c.price, c.previousClose, c.change, c.changePercent]
       .every(v => typeof v === "number" && Number.isFinite(v))), [records]);
-  const times = records.map(c => c.sourceTimestamp ? Date.parse(c.sourceTimestamp) : NaN).filter(Number.isFinite);
+  const {lastUpdated,missing,stale,incomplete}=useMemo(()=>{
+    const times = records.map(c => c.sourceTimestamp ? Date.parse(c.sourceTimestamp) : NaN).filter(Number.isFinite);
   const lastUpdated = times.length ? new Date(Math.max(...times)) : null;
   const missing = records.filter(c => c.dataStatus === "unavailable").map(c => c.name);
   const stale = records.filter(c => c.isStale).map(c => c.name);
   const incomplete = records.filter(c => c.dataStatus !== "unavailable" && !commodities.some(q => q.id === c.id)).map(c => c.name);
+    return {lastUpdated,missing,stale,incomplete};
+  },[records,commodities]);
   const priceNotice = [
     "Yahoo Finance provider quotes may be delayed; connection status is not market status.",
     !loading && !records.length ? "No quotes available." : "",

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Topbar } from "@/components/Topbar";
-import { usePrices } from "@/hooks/usePrices";
+import { loadMapResources } from "@/lib/mapResources";
 
 const COUNTRY_DATA: Record<string, {
   name: string; topExport: string; topImport: string;
@@ -59,23 +59,20 @@ function isVisible(iso: string, filter: string): boolean {
 }
 
 export default function MapPage() {
-  const { isConnected, lastUpdated, priceNotice } = usePrices();
   const svgRef = useRef<SVGSVGElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered,  setHovered]  = useState<string | null>(null);
   const [filter,   setFilter]   = useState("all");
   const [ready,    setReady]    = useState(false);
+  const [mapError,setMapError]=useState(false);
+  const [retry,setRetry]=useState(0);
 
-  // Re-run map whenever filter changes
+  // Reuse the downloaded and decoded geometry across filters and route visits.
   useEffect(() => {
     let cancelled = false;
     async function loadMap() {
       try {
-        const [d3geo, topo, world] = await Promise.all([
-          import("d3-geo"),
-          import("topojson-client"),
-          fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(r => r.json()),
-        ]);
+        const {d3geo,countries}=await loadMapResources();
         if (cancelled || !svgRef.current) return;
         const svg = svgRef.current;
         const W = svg.clientWidth || 760, H = 420;
@@ -93,8 +90,6 @@ export default function MapPage() {
         gratEl.setAttribute("d", path(grat)??""); gratEl.setAttribute("fill","none");
         gratEl.setAttribute("stroke","#ffffff08"); gratEl.setAttribute("stroke-width","0.5");
         svg.appendChild(gratEl);
-
-        const countries = (topo.feature as any)(world, world.objects.countries) as any;
 
         for (const f of countries.features) {
           const numId = String(f.id).padStart(3,"0");
@@ -157,19 +152,19 @@ export default function MapPage() {
           svg.appendChild(t);
         }
 
-        if (!cancelled) setReady(true);
-      } catch(e) { console.error("Map error:",e); }
+        if (!cancelled) {setReady(true);setMapError(false);}
+      } catch { if(!cancelled){setMapError(true);setReady(false);} }
     }
     loadMap();
     return () => { cancelled = true; };
-  }, [filter]); // ← filter dependency added
+  }, [filter,retry]);
 
   const display     = selected ? COUNTRY_DATA[selected] : hovered ? COUNTRY_DATA[hovered] : null;
   const displayCode = selected ?? hovered;
 
   return (
     <>
-      <Topbar title="Global Map" subtitle="Commodity trade by country" isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} />
+      <Topbar title="Global Map" subtitle="Commodity trade by country" isConnected={false} lastUpdated={null} showMarketStatus={false} />
       <div className="app-content">
         <div style={{ marginBottom:"1.25rem" }}>
           <h1 style={{ fontSize:"22px",fontWeight:700,color:"var(--text-1)",letterSpacing:"-0.03em",marginBottom:"3px" }}>Global Commodity Map</h1>
@@ -185,11 +180,12 @@ export default function MapPage() {
         </div>
         <div className="map-columns" style={{ display:"grid",gridTemplateColumns:"minmax(0,1fr) 280px",gap:"14px" }}>
           <div className="card" style={{ padding:0,overflow:"hidden",position:"relative" }}>
-            {!ready && (
+            {!ready && !mapError && (
               <div style={{ position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",color:"var(--text-3)",fontSize:"13px",background:"var(--bg-card)",zIndex:2 }}>
                 Loading map...
               </div>
             )}
+            {mapError&&<div className="map-load-error" role="alert"><p>Map geometry could not be loaded.</p><button className="portfolio-link" type="button" onClick={()=>{setMapError(false);setReady(false);setRetry(n=>n+1);}}>Retry map</button></div>}
             <svg ref={svgRef} style={{ width:"100%",height:"420px",display:"block" }} />
             <div style={{ position:"absolute",bottom:"12px",left:"14px",display:"flex",flexDirection:"column",gap:"5px" }}>
               {[["#16A34A","Low import dep."],["#D97706","Medium"],["#DC2626","High import dep."]].map(([col,lbl]) => (
