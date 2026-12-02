@@ -1,0 +1,87 @@
+{
+  "fuel": {
+    "source": "PPAC, Ministry of Petroleum and Natural Gas",
+    "url": "https://ppac.gov.in/uploads/page-images/1794288644_PP_9_a_DailyPriceMSHSD_Metro_10.11.2026.pdf#page=1",
+    "observedAt": "2026-11-10",
+    "releaseDate": "2026-11-10",
+    "reviewAfter": "2026-11-17",
+    "cities": [
+      {
+        "city": "Delhi",
+        "state": "Delhi",
+        "petrol": 102.12,
+        "diesel": 95.2
+      },
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "petrol": 111.21,
+        "diesel": 97.83
+      },
+      {
+        "city": "Chennai",
+        "state": "Tamil Nadu",
+        "petrol": 107.77,
+        "diesel": 99.55
+      },
+      {
+        "city": "Kolkata",
+        "state": "West Bengal",
+        "petrol": 113.51,
+        "diesel": 99.82
+      }
+    ]
+  },
+  "macro": {
+    "gdp_growth_pct": {
+      "value": 7.9,
+      "dataPeriod": "Jul–Sep 2026",
+      "observedAt": "2026-09-30",
+      "releaseDate": "2026-11-30",
+      "reviewAfter": "2027-03-01",
+      "source": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3",
+      "note": "Real GDP growth, year on year"
+    },
+    "cpi_inflation_pct": {
+      "value": 6.09,
+      "dataPeriod": "Oct 2026 (provisional)",
+      "observedAt": "2026-10-31",
+      "releaseDate": "2026-11-12",
+      "reviewAfter": "2026-12-15",
+      "source": "MoSPI",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3",
+      "note": "All-India CPI inflation, year on year"
+    },
+    "wpi_inflation_pct": {
+      "value": 12.29,
+      "dataPeriod": "Oct 2026 (provisional)",
+      "observedAt": "2026-10-31",
+      "releaseDate": "2026-11-16",
+      "reviewAfter": "2026-12-14",
+      "source": "Ministry of Commerce and Industry",
+      "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2336762&lang=1&reg=1",
+      "note": "WPI inflation, year on year, base 2022–23"
+    },
+    "trade_deficit_usd_bn": {
+      "value": 39.88,
+      "dataPeriod": "Oct 2026 (quick estimate)",
+      "observedAt": "2026-10-31",
+      "releaseDate": "2026-11-13",
+      "reviewAfter": "2026-12-16",
+      "source": "Ministry of Commerce and Industry",
+      "url": "https://www.pib.gov.in/PressReleaseIframePage.aspx?Lang=1&PRID=2335914&Reg=3",
+      "note": "Merchandise imports 89.35 minus exports 49.47, USD billion; excludes services"
+    },
+    "forex_reserves_usd_bn": {
+      "value": 700.898,
+      "dataPeriod": "Week ended 20 Nov 2026",
+      "observedAt": "2026-11-20",
+      "releaseDate": "2026-11-27",
+      "reviewAfter": "2026-12-04",
+      "source": "Reserve Bank of India",
+      "url": "https://rbi.org.in/scriptS/BS_PressReleaseDisplay.aspx?prid=64057",
+      "note": "Total foreign exchange reserves, USD million converted to USD billion"
+    }
+  }
+}

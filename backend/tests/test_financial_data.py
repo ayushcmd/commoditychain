@@ -65,14 +65,19 @@ class FinancialDataTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(all(math.isfinite(m["shocked"]) for m in response.json()["metrics"]))
 
     async def test_macro_does_not_modify_published_values_on_provider_failure(self):
-        with patch.object(india, "get_price_by_id", new=AsyncMock(return_value=None)):
+        with patch.object(india, "_today", return_value=india.date(2026, 12, 2)), patch.object(india, "get_price_by_id", new=AsyncMock(return_value=None)) as provider:
             result = await india.india_macro()
+            provider.assert_not_awaited()
             fuel = await india.india_prices()
         self.assertEqual(result["macro"]["gdp_growth_pct"], 7.9)
         self.assertFalse(result["metric_metadata"]["gdp_growth_pct"]["modelled"])
         self.assertNotIn("as_of", result)
-        self.assertEqual(result["crude_source"], "reference_assumption")
-        self.assertTrue(all(c["modelled"] for c in fuel["cities"]))
+        self.assertIsNone(fuel["crude_current"])
+        self.assertIsNone(fuel["adjustment_inr"])
+        self.assertEqual(fuel["fuelStatus"], "review_due")
+        self.assertEqual(len(fuel["cities"]), 4)
+        self.assertTrue(all(not c["modelled"] for c in fuel["cities"]))
+        self.assertEqual(next(c["petrol"] for c in fuel["cities"] if c["city"] == "Delhi"), 102.12)
         self.assertTrue(all("last_updated" not in c for c in fuel["cities"]))
 
     def test_aluminium_unit(self):
