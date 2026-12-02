@@ -49,13 +49,13 @@ export const VOLATILITY_LABELS: Record<VolatilityLevel, string> = {
 };
 
 export function getSparklinePath(points: PricePoint[], w: number, h: number): string {
-  if (points.length < 2) return "";
+  if (points.length < 2 || !points.every(p => Number.isFinite(p.price))) return "";
   const prices = points.map(p => p.price);
-  const min = Math.min(...prices), max = Math.max(...prices), range = max - min || 1;
+  const min = Math.min(...prices), max = Math.max(...prices), range = max - min;
   const xStep = w / (points.length - 1);
   const coords = prices.map((p, i) => {
     const x = i * xStep;
-    const y = h - ((p - min) / range) * h;
+    const y = range === 0 ? h / 2 : h - ((p - min) / range) * h;
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   return `M${coords.join("L")}`;

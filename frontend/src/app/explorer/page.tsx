@@ -8,23 +8,23 @@ import { Navbar } from "@/components/Navbar";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { usePrices } from "@/hooks/usePrices";
 
-type Range = "1W" | "1M" | "3M" | "1Y";
-const RANGES: Range[] = ["1W", "1M", "3M", "1Y"];
+type Range = "1W" | "1M";
+const RANGES: Range[] = ["1W", "1M"];
 
 function MiniChart({ data, width, height }: { data: { timestamp: string; price: number }[]; positive?: boolean; width: number; height: number }) {
-  if (!data || data.length < 2) return null;
+  if (!data || data.length < 2 || !data.every(p => Number.isFinite(p.price))) return null;
   const prices = data.map(p => p.price);
-  const min = Math.min(...prices), max = Math.max(...prices), range = max - min || 1;
+  const min = Math.min(...prices), max = Math.max(...prices), range = max - min;
   const pad = 8;
   const w = width - pad * 2, h = height - pad * 2;
-  const pts = prices.map((p, i) => `${pad + (i / (prices.length - 1)) * w},${pad + h - ((p - min) / range) * h}`);
+  const pts = prices.map((p, i) => `${pad + (i / (prices.length - 1)) * w},${pad + (range === 0 ? h / 2 : h - ((p - min) / range) * h)}`);
   const polyline = pts.join(" ");
   const fill = `${pts.join(" ")} ${pad + w},${pad + h} ${pad},${pad + h}`;
   // Color based on chart direction: last price vs first price
   const chartPositive = prices[prices.length - 1] >= prices[0];
-  const color = chartPositive ? "#22C55E" : "#EF4444";
+  const color = prices[prices.length - 1] === prices[0] ? "#888888" : chartPositive ? "#22C55E" : "#EF4444";
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <svg width="100%" height="auto" viewBox={`0 0 ${width} ${height}`} style={{ display: "block" }}>
       <defs>
         <linearGradient id="efill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity={0.18} />
@@ -61,8 +61,9 @@ export default function ExplorerPage() {
 
   const filteredHistory = () => {
     if (!commodity) return [];
-    const days = range === "1W" ? 7 : range === "1M" ? 30 : range === "3M" ? 90 : 365;
-    return commodity.history.slice(-Math.min(days, commodity.history.length));
+    const days = range === "1W" ? 7 : 30;
+    const cutoff = Date.now() - days * 86400000;
+    return commodity.history.filter(p => Date.parse(p.timestamp) >= cutoff && Number.isFinite(p.price));
   };
 
   const hist = filteredHistory();
@@ -170,7 +171,7 @@ export default function ExplorerPage() {
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.25rem", marginBottom: "1rem" }}>
                 {/* Range selector */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>Price History</div>
+                  <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>Price History · available daily closes ({hist.length} observations)</div>
                   <div style={{ display: "flex", gap: "2px", background: "var(--bg-elevated)", borderRadius: "8px", padding: "3px" }}>
                     {RANGES.map(r => (
                       <button key={r} onClick={() => setRange(r)} style={{ background: range === r ? "var(--orange-mid)" : "transparent", border: "none", borderRadius: "6px", padding: "4px 12px", fontSize: "11px", fontWeight: 500, color: range === r ? "#fff" : "var(--text-secondary)", cursor: "pointer", transition: "all 0.15s", fontFamily: "var(--font-ui)" }}>{r}</button>

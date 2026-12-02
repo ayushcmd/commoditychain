@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
 
-interface CorrCell { a: string; b: string; name_a: string; name_b: string; corr: number; }
-interface CorrData  { ids: string[]; labels: Record<string, string>; matrix: CorrCell[]; note?: string; provenance?: Record<string, { dataStatus: string; sourceTimestamp: string | null }>; }
+interface CorrCell { a: string; b: string; name_a: string; name_b: string; corr: number | null; samples: number; }
+interface CorrData  { ids: string[]; labels: Record<string, string>; matrix: CorrCell[]; method: string; minSamples: number; note?: string; provenance?: Record<string, { dataStatus: string; sourceTimestamp: string | null }>; }
 
 function corrColor(v: number): string {
   if (v >=  0.7) return "#22C55E";
@@ -52,7 +52,8 @@ export default function CorrelationPage() {
       .then(d => {
         if (!Array.isArray(d?.ids) || !d.labels || !Array.isArray(d.matrix) ||
           !d.ids.every(id => typeof id === "string") ||
-          !d.matrix.every(c => Number.isFinite(c.corr) && Math.abs(c.corr) <= 1)) throw new Error("Invalid correlation");
+          d.method !== "aligned_daily_simple_returns" || d.minSamples !== 5 ||
+          !d.matrix.every(c => Number.isInteger(c.samples) && c.samples >= 0 && (c.corr === null || (Number.isFinite(c.corr) && Math.abs(c.corr) <= 1)))) throw new Error("Invalid correlation");
         if (!controller.signal.aborted) setData(d);
       }).catch(() => { if (!controller.signal.aborted) { setData(null); setError(true); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -60,7 +61,7 @@ export default function CorrelationPage() {
   }, [retry]);
 
   const getCellValue = (a: string, b: string) =>
-    data?.matrix.find(c => c.a === a && c.b === b)?.corr ?? 0;
+    data?.matrix.find(c => c.a === a && c.b === b)?.corr ?? null;
 
   const hoveredCell = hovered
     ? data?.matrix.find(c => c.a === hovered.a && c.b === hovered.b)
@@ -73,7 +74,7 @@ export default function CorrelationPage() {
       <main style={{ maxWidth: "960px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>Correlation Matrix</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Pearson correlation of observed daily prices; unavailable markets are excluded</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Pearson correlation of matched daily price returns; unavailable markets are excluded</p>
         </div>
 
         {data?.note && <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginBottom: "12px" }}>{data.note} {Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ") && `Stale histories: ${Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ")}.`}</p>}
@@ -83,7 +84,7 @@ export default function CorrelationPage() {
         ) : data && data.ids.length === 0 ? (
           <div style={{ padding: "24px", color: "var(--text-secondary)" }}>No observed provider histories available for correlation.</div>
         ) : data && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 280px", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "16px" }}>
 
             {/* Heatmap */}
             <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.25rem", overflowX: "auto" }}>
@@ -106,7 +107,7 @@ export default function CorrelationPage() {
                       </td>
                       {data.ids.map(colId => {
                         const v   = getCellValue(rowId, colId);
-                        const bg  = corrColor(v);
+                        const bg = v === null ? "#444440" : corrColor(v);
                         const isSelf = rowId === colId;
                         const isHov  = hovered?.a === rowId && hovered?.b === colId;
                         return (
@@ -122,7 +123,7 @@ export default function CorrelationPage() {
                               transition: "border 0.15s",
                             }}>
                               <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: 600, color: isSelf ? "var(--orange-mid)" : "var(--text-primary)" }}>
-                                {isSelf ? "1.00" : v.toFixed(2)}
+                                {v === null ? "N/A" : v.toFixed(2)}
                               </div>
                             </div>
                           </td>
@@ -139,7 +140,9 @@ export default function CorrelationPage() {
 
               {/* Hovered cell detail */}
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem", minHeight: "120px" }}>
-                {hoveredCell && hoveredCell.a !== hoveredCell.b ? (
+                {hoveredCell && hoveredCell.corr === null ? (
+                  <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Correlation unavailable · {hoveredCell.samples} matched returns. At least five nonconstant paired observations are required.</div>
+                ) : hoveredCell && hoveredCell.corr !== null && hoveredCell.a !== hoveredCell.b ? (
                   <>
                     <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "8px" }}>PAIR DETAIL</div>
                     <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "4px" }}>
@@ -148,10 +151,10 @@ export default function CorrelationPage() {
                     <div style={{ fontFamily: "var(--font-mono)", fontSize: "22px", fontWeight: 700, color: corrColor(hoveredCell.corr), marginBottom: "4px" }}>
                       {hoveredCell.corr.toFixed(4)}
                     </div>
-                    <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>{corrLabel(hoveredCell.corr)} correlation</div>
+                    <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>{corrLabel(hoveredCell.corr)} correlation · {hoveredCell.samples} matched returns</div>
                     <div style={{ fontSize: "11px", color: "var(--text-tertiary)", marginTop: "6px", lineHeight: 1.5 }}>
-                      {hoveredCell.corr > 0.7 ? "These commodities move together strongly. Common macro drivers dominate." :
-                       hoveredCell.corr > 0.3 ? "Moderate positive relationship. Some shared drivers." :
+                      {hoveredCell.corr > 0.7 ? "These returns moved together strongly in the sampled intervals." :
+                       hoveredCell.corr > 0.3 ? "Moderate positive relationship in the sampled intervals." :
                        hoveredCell.corr > -0.3 ? "Weak or no consistent relationship between these two." :
                        hoveredCell.corr > -0.7 ? "Moderate negative relationship. Often move in opposite directions." :
                        "Strong negative correlation. These tend to move in opposite directions."}
@@ -185,7 +188,7 @@ export default function CorrelationPage() {
               {/* Interpretation note */}
               <div style={{ background: "var(--surface-orange)", border: "0.5px solid var(--orange-border)", borderRadius: "10px", padding: "10px 12px" }}>
                 <div style={{ fontSize: "11px", color: "var(--orange-mid)", lineHeight: 1.6 }}>
-                  Based on 30-day rolling daily price returns. Correlation does not imply causation. Use alongside fundamental analysis.
+                  Based on available 30-day histories and matched return intervals. N/A means insufficient or constant data. Correlation does not imply causation. Use alongside fundamental analysis.
                 </div>
               </div>
             </div>
