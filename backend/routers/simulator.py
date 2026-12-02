@@ -1,11 +1,12 @@
 """
 Shock Simulator — computes India macro impact of commodity price shocks.
-Uses pre-estimated regression coefficients from historical data.
+Uses illustrative coefficients; no documented statistical calibration.
 All coefficients = unit change in macro metric per $1 change in commodity price.
 """
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field, model_validator
+from typing import Literal
 
 router = APIRouter(prefix="/api", tags=["simulator"])
 
@@ -90,9 +91,15 @@ METRIC_DIRECTION = {
 
 
 class SimulatorRequest(BaseModel):
-    commodity_id: str
-    base_price: float     # current/reference price
-    shock_price: float    # user-selected shock price
+    commodity_id: Literal["crude-wti", "crude-brent", "natural-gas", "gold"]
+    base_price: float = Field(ge=0.0001, le=100000, allow_inf_nan=False)
+    shock_price: float = Field(ge=0.0001, le=100000, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def supported_scenario(self):
+        if not 0.5 <= self.shock_price / self.base_price <= 1.8:
+            raise ValueError("Shock must be within 50% to 180% of base price")
+        return self
 
 
 class MetricResult(BaseModel):
@@ -113,11 +120,14 @@ class SimulatorResponse(BaseModel):
     price_change: float
     price_change_pct: float
     metrics: list[MetricResult]
+    model_version: str = "illustrative-v1"
+    baseline_period: str = "Approximate 2024 assumptions, not observed statistics"
+    assumptions: str = "Linear sensitivity; coefficients uncalibrated; not a forecast."
 
 
 @router.post("/simulate", response_model=SimulatorResponse)
 async def simulate(req: SimulatorRequest):
-    coeffs = COEFFICIENTS.get(req.commodity_id, COEFFICIENTS.get("crude-wti", {}))
+    coeffs = COEFFICIENTS[req.commodity_id]
     delta_price = req.shock_price - req.base_price
     price_change_pct = (delta_price / req.base_price * 100) if req.base_price else 0
 
@@ -125,6 +135,8 @@ async def simulate(req: SimulatorRequest):
     for key, baseline in BASELINES.items():
         coeff = coeffs.get(key, 0.0)
         shocked = baseline + coeff * delta_price
+        if key in ("india_retail_petrol_inr", "india_retail_diesel_inr", "inr_usd_rate") and shocked <= 0:
+            raise HTTPException(422, "Scenario exceeds illustrative model range")
         delta = shocked - baseline
         delta_pct = (delta / baseline * 100) if baseline else 0
 

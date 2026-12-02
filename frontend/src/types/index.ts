@@ -58,8 +58,15 @@ export interface NewsFeed {
   articles: NewsArticle[];
 }
 
-export interface FxRates {
-  [currency: string]: number;
+export interface FxRates { [currency: string]: number; }
+export interface FxFeed {
+  rates: FxRates;
+  status: "provider" | "stale" | "unavailable";
+  source: "exchangerate-api" | null;
+  observedAt: string | null;
+  fetchedAt: string | null;
+  isStale: boolean;
+  isFallback: boolean;
 }
 
 export interface WatchlistItem {
@@ -72,17 +79,13 @@ export interface WatchlistItem {
 export type ThemeMode = "dark" | "light";
 export type VolatilityLevel = "low" | "medium" | "high" | "extreme";
 
-export const UNIT_CONVERSIONS: Record<string, { label: string; toBase: number; fromBase: number; baseUnit: string }[]> = {
-  energy: [
-    { label: "Barrel",  toBase: 1,      fromBase: 1,      baseUnit: "barrel" },
-    { label: "Litre",   toBase: 0.00629, fromBase: 158.99, baseUnit: "barrel" },
-    { label: "Gallon",  toBase: 0.02381, fromBase: 42,     baseUnit: "barrel" },
-    { label: "Cubic m", toBase: 0.00629, fromBase: 158.99, baseUnit: "barrel" },
-  ],
-  metals: [
-    { label: "Troy oz", toBase: 1,        fromBase: 1,        baseUnit: "troy oz" },
-    { label: "Gram",    toBase: 0.032151, fromBase: 31.1035,  baseUnit: "troy oz" },
-    { label: "Kilogram",toBase: 32.1507,  fromBase: 0.032151, baseUnit: "troy oz" },
-    { label: "Tola",    toBase: 0.374878, fromBase: 2.66667,  baseUnit: "troy oz" },
-  ],
+// Factors are the number of base units in one selected unit.
+export const UNIT_CONVERSIONS: Record<string, { label: string; toBase: number }[]> = {
+  oil: [{ label: "Barrel", toBase: 1 }, { label: "Litre", toBase: 1/158.987294928 },
+    { label: "US gallon", toBase: 1/42 }, { label: "Cubic metre", toBase: 1000/158.987294928 }],
+  gas: [{ label: "MMBtu", toBase: 1 }, { label: "Btu", toBase: 1e-6 }, { label: "Therm", toBase: 0.1 }],
+  precious: [{ label: "Troy oz", toBase: 1 }, { label: "Gram", toBase: 1/31.1034768 },
+    { label: "Kilogram", toBase: 1000/31.1034768 }, { label: "Tola (11.6638 g)", toBase: 0.375 }],
+  mass: [{ label: "Pound", toBase: 0.45359237 }, { label: "Kilogram", toBase: 1 },
+    { label: "Metric tonne", toBase: 1000 }, { label: "Gram", toBase: 0.001 }],
 };
