@@ -4,7 +4,7 @@ import { API_BASE_URL } from "@/lib/constants";
 import { useState, useRef, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
-import { api } from "@/lib/api";
+import { requestJson } from "@/lib/http";
 
 type Persona = "normal" | "trader" | "student";
 
@@ -37,6 +37,8 @@ export default function AnalystPage() {
   const [input, setInput] = useState("");
   const [persona, setPersona] = useState<Persona>("normal");
   const [loading, setLoading] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,7 +46,9 @@ export default function AnalystPage() {
   }, [messages, loading]);
 
   const send = async (question: string) => {
-    if (!question.trim() || loading) return;
+    if (!question.trim() || question.trim().length > 1000 || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
     const q = question.trim();
     setInput("");
 
@@ -53,12 +57,14 @@ export default function AnalystPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/analyst`, {
+      const data = await requestJson<{ answer: string }>(`${API_BASE_URL}/api/analyst`, {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: q, persona }),
-      });
-      const data = await res.json();
+      }, 40000);
+      if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("Invalid AI response.");
+      if (controller.signal.aborted) return;
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
@@ -67,16 +73,17 @@ export default function AnalystPage() {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMsg]);
-    } catch {
+    } catch (error) {
+      if (controller.signal.aborted) return;
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "Could not reach the AI service. Make sure the backend is running.",
+        content: `Request failed: ${error instanceof Error ? error.message : "Please retry."}`,
         persona,
         timestamp: new Date(),
       }]);
     } finally {
-      setLoading(false);
+      if (pending.current === controller) { pending.current = null; setLoading(false); }
     }
   };
 
@@ -170,6 +177,7 @@ export default function AnalystPage() {
         {/* Input */}
         <div style={{ display: "flex", gap: "8px", paddingBottom: "2rem" }}>
           <input
+            maxLength={1000}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}

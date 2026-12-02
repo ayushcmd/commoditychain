@@ -1,5 +1,6 @@
 "use client";
 
+import { requestJson } from "@/lib/http";
 import { API_BASE_URL } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
@@ -42,12 +43,21 @@ export default function CorrelationPage() {
   const [loading, setLoading] = useState(true);
   const [hovered, setHovered] = useState<{ a: string; b: string } | null>(null);
 
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/correlation`)
-      .then(r => r.json())
-      .then(d => { setData(d?.ids ? d : null); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
+    const controller = new AbortController();
+    setLoading(true); setError(false);
+    requestJson<CorrData>(`${API_BASE_URL}/api/correlation`, { signal: controller.signal })
+      .then(d => {
+        if (!Array.isArray(d?.ids) || !d.labels || !Array.isArray(d.matrix) ||
+          !d.ids.every(id => typeof id === "string") ||
+          !d.matrix.every(c => Number.isFinite(c.corr) && Math.abs(c.corr) <= 1)) throw new Error("Invalid correlation");
+        if (!controller.signal.aborted) setData(d);
+      }).catch(() => { if (!controller.signal.aborted) { setData(null); setError(true); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [retry]);
 
   const getCellValue = (a: string, b: string) =>
     data?.matrix.find(c => c.a === a && c.b === b)?.corr ?? 0;
@@ -67,6 +77,7 @@ export default function CorrelationPage() {
         </div>
 
         {data?.note && <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginBottom: "12px" }}>{data.note} {Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ") && `Stale histories: ${Object.entries(data.provenance ?? {}).filter(([, p]) => p.dataStatus === "stale").map(([id]) => data.labels[id] ?? id).join(", ")}.`}</p>}
+        {error && <p role="alert">Correlation data unavailable. <button onClick={() => setRetry(v => v + 1)}>Retry</button></p>}
         {loading ? (
           <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", height: "400px", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-tertiary)" }}>Computing correlations...</div>
         ) : data && data.ids.length === 0 ? (
