@@ -1,6 +1,7 @@
 import math
 import unittest
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 import httpx
 from fastapi import FastAPI
@@ -65,7 +66,7 @@ class FinancialDataTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(all(math.isfinite(m["shocked"]) for m in response.json()["metrics"]))
 
     async def test_macro_does_not_modify_published_values_on_provider_failure(self):
-        with patch.object(india, "_today", return_value=india.date(2026, 12, 2)), patch.object(india, "get_price_by_id", new=AsyncMock(return_value=None)) as provider:
+        with patch.object(india, "SNAPSHOT_PATH", Path(__file__).parent / "fixtures" / "india_snapshot_2026_12_02.json"), patch.object(india, "_today", return_value=india.date(2026, 12, 2)), patch.object(india, "get_price_by_id", new=AsyncMock(return_value=None)) as provider:
             result = await india.india_macro()
             provider.assert_not_awaited()
             fuel = await india.india_prices()
