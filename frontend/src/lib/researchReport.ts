@@ -22,7 +22,7 @@ export function buildReport(records:CommodityQuote[], options:ReportOptions, por
     {title:"Market observations",note:"USD per quoted unit; change versus provider previous close, not rolling 24 hours. Stale quotes shown but excluded from breadth.",columns:["Commodity","Unit","Observed mark","Change","Status","Source observation time (UTC)"],rows:summary.selected.map(t=>[t.name,t.unit,dollars(t.price),pct(t.change),status[t.status]+(t.status==="provider"&&t.change===null?" / change unavailable":""),t.observedAt?new Date(t.observedAt).toISOString():"N/A"])},
     {title:"Sector performance — previous close",note:"Equal-weight mean of eligible individual returns; not an official sector index.",columns:["Sector","Eligible / configured","Average change"],rows:summary.sectors.map(s=>[s.sector,s.count+"/"+s.total,pct(s.average)])},
     {title:"Historical comparison",note:dateRange+". At least six exact shared observations; stale and nonpositive histories excluded. Interval volatility is sample SD, not annualized; drawdown uses observed points only.",columns:["Commodity","Return","Interval volatility","Max drawdown","History coverage"],rows:history.rows.map(r=>[r.name,pct(r.performance),r.volatility===null?"N/A":r.volatility.toFixed(2)+"%",pct(r.drawdown),r.reason??history.dates.length+" shared / "+r.bars+" available"])},
-    {title:"Normalized sector paths",note:"Base 100 on first shared date; fixed cohort, equal initial weights. Daily provider bars may be unfinished.",columns:["Sector","Included / configured","Return"],rows:history.sectors.map(s=>[s.sector,s.count+"/"+s.total,pct(s.performance)])},
+    {title:"Normalized sector comparison",note:"Base 100 on first shared date; fixed cohort, equal initial weights. Daily provider bars may be unfinished.",columns:["Sector","Included / configured","Return"],rows:history.sectors.map(s=>[s.sector,s.count+"/"+s.total,pct(s.performance)])},
   ];
   const overview=[
     summary.eligible+"/"+summary.total+" markets eligible for previous-close comparison; "+summary.gainers.length+" advancing, "+summary.losers.length+" declining, "+summary.unchanged+" unchanged.",
@@ -51,7 +51,8 @@ export function buildReport(records:CommodityQuote[], options:ReportOptions, por
   return {schemaVersion:1,generatedAt:new Date(now).toISOString(),title:"CommodityChain research snapshot",options:{...options},summary:overview,tables,limitations};
 }
 export function escapeHtml(text:string):string{
-  return text.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+  const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+  return text.replace(/[&<>"']/g,c=>entities[c]);
 }
 /** Self-contained, no scripts, remote assets or active links. All data is escaped. */
 export function renderReportHtml(report:ResearchReport):string{
