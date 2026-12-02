@@ -10,10 +10,11 @@ interface TopbarProps {
   isConnected: boolean;
   lastUpdated: Date | null;
   priceNotice?: string;
+  showMarketStatus?: boolean;
   actions?: React.ReactNode;
 }
 
-export function Topbar({ title, subtitle, isConnected, lastUpdated, actions, priceNotice }: TopbarProps) {
+export function Topbar({ title, subtitle, isConnected, lastUpdated, actions, priceNotice, showMarketStatus = true }: TopbarProps) {
   const { theme, toggle } = useTheme();
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -31,11 +32,11 @@ export function Topbar({ title, subtitle, isConnected, lastUpdated, actions, pri
         </select>
         <button type="button" className="topbar-theme" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? "☀" : "☾"}</button>
       </div>
-      <div className="topbar-status" role="status">
+      {showMarketStatus && <div className="topbar-status" role="status">
         <span aria-hidden="true" className="topbar-dot" style={{ background: isConnected ? "var(--up)" : "var(--text-3)" }} />
         <span>{isConnected ? "Socket connected" : "Polling"}</span>
         {lastUpdated && <span className="topbar-quote">Quote {lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
-      </div>
+      </div>}
       {actions && <div className="topbar-actions">{actions}</div>}
     </header>
     {priceNotice && <div className="price-notice" role="status">{priceNotice}</div>}

@@ -1,0 +1,250 @@
+[
+  {
+    "id": "eia-oil-2026-12-02",
+    "title": "Weekly Petroleum Status Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "oil"
+    ],
+    "startDate": "2026-12-02",
+    "endDate": "2026-12-02",
+    "sourceUrl": "https://www.eia.gov/petroleum/supply/weekly/schedule.php",
+    "scheduleKind": "regular_schedule",
+    "description": "US petroleum stock and supply data; actual releases may be delayed.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-02T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "eia-oil-2026-12-09",
+    "title": "Weekly Petroleum Status Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "oil"
+    ],
+    "startDate": "2026-12-09",
+    "endDate": "2026-12-09",
+    "sourceUrl": "https://www.eia.gov/petroleum/supply/weekly/schedule.php",
+    "scheduleKind": "regular_schedule",
+    "description": "US petroleum stock and supply data; actual releases may be delayed.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-09T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "eia-oil-2026-12-16",
+    "title": "Weekly Petroleum Status Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "oil"
+    ],
+    "startDate": "2026-12-16",
+    "endDate": "2026-12-16",
+    "sourceUrl": "https://www.eia.gov/petroleum/supply/weekly/schedule.php",
+    "scheduleKind": "regular_schedule",
+    "description": "US petroleum stock and supply data; actual releases may be delayed.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-16T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "eia-gas-2026-12-03",
+    "title": "Weekly Natural Gas Storage Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "gas"
+    ],
+    "startDate": "2026-12-03",
+    "endDate": "2026-12-03",
+    "sourceUrl": "https://ir.eia.gov/ngs/schedule.html",
+    "scheduleKind": "regular_schedule",
+    "description": "US working gas storage; check the holiday schedule for changes.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-03T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "eia-gas-2026-12-10",
+    "title": "Weekly Natural Gas Storage Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "gas"
+    ],
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-10",
+    "sourceUrl": "https://ir.eia.gov/ngs/schedule.html",
+    "scheduleKind": "regular_schedule",
+    "description": "US working gas storage; check the holiday schedule for changes.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-10T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "eia-gas-2026-12-17",
+    "title": "Weekly Natural Gas Storage Report",
+    "agency": "US EIA",
+    "region": "US",
+    "topics": [
+      "gas"
+    ],
+    "startDate": "2026-12-17",
+    "endDate": "2026-12-17",
+    "sourceUrl": "https://ir.eia.gov/ngs/schedule.html",
+    "scheduleKind": "regular_schedule",
+    "description": "US working gas storage; check the holiday schedule for changes.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "at": "2026-12-17T10:30:00-05:00",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "rbi-mpc-2026-12",
+    "title": "RBI monetary policy meeting",
+    "agency": "RBI",
+    "region": "India",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2026-12-02",
+    "endDate": "2026-12-04",
+    "sourceUrl": "https://www.rbi.org.in/Scripts/FS_PressRelease.aspx?prid=62422",
+    "scheduleKind": "announced",
+    "description": "Scheduled three-day MPC meeting. Exact announcement time is not verified.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  },
+  {
+    "id": "fed-fomc-2026-12",
+    "title": "Federal Reserve FOMC meeting",
+    "agency": "Federal Reserve",
+    "region": "US",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2026-12-08",
+    "endDate": "2026-12-09",
+    "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "scheduleKind": "announced",
+    "description": "Scheduled two-day policy meeting; not an assertion of a specific statement time.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "America/New_York"
+  },
+  {
+    "id": "india-cpi-2026-11",
+    "title": "India CPI — November 2026",
+    "agency": "MoSPI via PIB",
+    "region": "India",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-14",
+    "sourceUrl": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2335416&lang=1&reg=3",
+    "scheduleKind": "announced",
+    "description": "Later October CPI release specifies 14 December or next working day if a holiday.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  },
+  {
+    "id": "india-wpi-2026-11",
+    "title": "India WPI — November 2026",
+    "agency": "Office of Economic Adviser via PIB",
+    "region": "India",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-14",
+    "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336762&lang=1&reg=3",
+    "scheduleKind": "announced",
+    "description": "Scheduled provisional wholesale price index release.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  },
+  {
+    "id": "india-iip-2026-11",
+    "title": "India IIP — November 2026",
+    "agency": "MoSPI via PIB",
+    "region": "India",
+    "topics": [
+      "metals",
+      "oil",
+      "gas",
+      "india"
+    ],
+    "startDate": "2026-12-28",
+    "endDate": "2026-12-28",
+    "sourceUrl": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2343772&lang=1&reg=1",
+    "scheduleKind": "announced",
+    "description": "Industrial production release; relevant to demand monitoring.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  },
+  {
+    "id": "india-gdp-fae-2026-27",
+    "title": "India GDP — first advance estimates FY 2026–27",
+    "agency": "MoSPI",
+    "region": "India",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2027-01-07",
+    "endDate": "2027-01-07",
+    "sourceUrl": "https://www.mospi.gov.in/uploads/documents/releaseCalender/1770293210621-ADVANCE%20RELEASE%20CALENDAR%202026-27%20FINAL%2005.02.2026.pdf#page=3",
+    "scheduleKind": "announced",
+    "description": "Advance release calendar, page 3. Date may be revised.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  },
+  {
+    "id": "india-gdp-q3-2026-27",
+    "title": "India GDP — Q3 FY 2026–27",
+    "agency": "MoSPI",
+    "region": "India",
+    "topics": [
+      "oil",
+      "gas",
+      "metals",
+      "india"
+    ],
+    "startDate": "2027-02-26",
+    "endDate": "2027-02-26",
+    "sourceUrl": "https://www.mospi.gov.in/uploads/documents/releaseCalender/1770293210621-ADVANCE%20RELEASE%20CALENDAR%202026-27%20FINAL%2005.02.2026.pdf#page=3",
+    "scheduleKind": "announced",
+    "description": "Quarterly estimates and related annual GDP revisions, advance calendar page 3.",
+    "checkedOn": "2026-12-02",
+    "reviewAfter": "2026-12-09",
+    "sourceZone": "Asia/Kolkata"
+  }
+]
