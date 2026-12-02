@@ -410,3 +410,27 @@ button:disabled { cursor: not-allowed; }
 @media(max-width:600px){.stress-bar-row{grid-template-columns:1fr auto;}.stress-bar-row .portfolio-track{grid-column:1/-1;grid-row:2;}.stress-stat strong{font-size:14px;}}
 
 .reference-section { padding:16px; margin-top:18px; } .reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; } .reference-grid strong {font-size:20px;overflow-wrap:anywhere;} .reference-section a {color:var(--text-1);font-size:12px;text-decoration:underline;} .reference-section button:disabled {opacity:.6;cursor:wait;}
+
+/* Market intelligence: comparable observed-history analytics. */
+.intel-section {padding:16px; margin-bottom:18px; min-width:0;}
+.intel-section .intel-name {font:600 14px var(--font-ui);overflow-wrap:anywhere;}
+.intel-section small {font-size:11px;color:var(--text-2);}
+.intel-chart {background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:14px;}
+.intel-chart svg {display:block;max-height:250px;color:var(--text-2);}
+.intel-legend {display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;}
+.intel-legend > div {display:flex;align-items:center;gap:6px;font-size:12px;}
+.intel-legend strong {font-family:var(--font-mono);}
+.intel-table-heading {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;}
+.intel-table-heading h3 {font-size:14px;font-weight:600;}
+.intel-table-heading label {font-size:12px;color:var(--text-2);}
+.intel-table-heading select {background:var(--bg-elevated);color:var(--text-1);border:1px solid var(--border-strong);border-radius:7px;padding:7px;margin-left:4px;}
+.intel-table-wrap {overflow-x:auto;max-width:100%;border:1px solid var(--border);border-radius:8px;}
+.intel-table {width:100%;min-width:590px;border-collapse:collapse;font-size:12px;}
+.intel-table th,.intel-table td {padding:9px;text-align:right;border-bottom:1px solid var(--border);}
+.intel-table th:first-child,.intel-table td:last-child,.intel-table th:last-child {text-align:left;}
+.intel-table th {font-weight:600;}.intel-table thead th {color:var(--text-2);font-size:11px;}
+.intel-table td:not(:last-child) {font-family:var(--font-mono);white-space:nowrap;}
+.intel-table th small {display:block;margin-top:3px;font-weight:400;}
+.intel-table tbody tr:last-child > * {border-bottom:0;}
+.intel-section a {text-decoration:underline;color:var(--text-1);}
+@media(max-width:600px){.intel-section{padding:10px;}.intel-chart{padding:6px;}.intel-legend>div{flex-wrap:wrap;}}
