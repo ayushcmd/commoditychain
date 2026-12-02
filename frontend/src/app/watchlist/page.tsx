@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
+import { PortfolioStress } from "@/components/PortfolioStress";
 import { usePrices } from "@/hooks/usePrices";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { COMMODITIES_CONFIG } from "@/lib/constants";
@@ -95,6 +96,7 @@ export default function WatchlistPage() {
           </div>)}
         </div>
       </section>}
+      <PortfolioStress positions={portfolio.positions} loaded={loaded} />
       <section className="portfolio-section" style={{padding:0}}>
         <h2>Saved positions</h2>
         {loaded && !items.length ? <div className="card portfolio-section">No positions yet. Add a hypothetical position above or through Explorer.</div> :
