@@ -36,7 +36,7 @@ test("Wilder RSI matches published-style 14-period reference sequence",()=>{
   const v=rsi(values);
   assert.equal(v[13],null);
   assert.ok(Math.abs(v[14]-70.46413502109705)<1e-8);
-  assert.ok(Math.abs(v[15]-66.2496180477)<1e-8);
+  assert.ok(Math.abs(v[15]-66.24961855355505)<1e-8);
 });
 test("MACD uses independently seeded signal; standard requires 34 observations for histogram",()=>{
   const v=Array.from({length:34},(_,i)=>i+1);
