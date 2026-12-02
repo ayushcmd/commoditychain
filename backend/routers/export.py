@@ -1,6 +1,7 @@
 """
 Export router — download commodity price history as CSV or JSON.
 """
+from typing import Literal
 import io
 import csv
 import json
@@ -20,7 +21,7 @@ def _provenance(c):
 @router.get("/export/{commodity_id}")
 async def export_prices(
     commodity_id: str,
-    format: str = Query(default="csv", enum=["csv", "json"]),
+    format: Literal["csv", "json"] = Query(default="csv"),
 ):
     commodity = await get_price_by_id(commodity_id)
     if not commodity:
@@ -63,7 +64,7 @@ async def export_prices(
 
 
 @router.get("/export")
-async def export_all(format: str = Query(default="csv", enum=["csv", "json"])):
+async def export_all(format: Literal["csv", "json"] = Query(default="csv")):
     """Export latest prices for all commodities."""
     commodities = await get_all_prices()
     filename_base = f"commoditychain-all-{datetime.now(timezone.utc).strftime('%Y%m%d')}"

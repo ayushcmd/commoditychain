@@ -1,12 +1,11 @@
+import { requestJson } from "./http";
 import { API_BASE_URL } from "@/lib/constants";
 import { CommodityQuote, NewsArticle, NewsFeed, FxFeed } from "@/types";
 
 const BASE = API_BASE_URL;
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { next: { revalidate: 0 }, signal });
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
-  return res.json() as Promise<T>;
+  return requestJson<T>(`${BASE}${path}`, { signal });
 }
 
 const NEWS_REASONS = ["not_configured", "rate_limited", "timeout", "provider_access_denied",

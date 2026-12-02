@@ -1,5 +1,6 @@
 "use client";
 
+import { requestJson } from "@/lib/http";
 import { API_BASE_URL } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
@@ -43,16 +44,32 @@ export default function IndiaPage() {
 
   const BASE = API_BASE_URL;
 
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    Promise.all([
-      fetch(`${BASE}/api/india/prices`).then(r => r.json()),
-      fetch(`${BASE}/api/india/macro`).then(r => r.json()),
+    const controller = new AbortController();
+    setLoading(true); setError(null);
+    Promise.allSettled([
+      requestJson<IndiaData>(`${BASE}/api/india/prices`, { signal: controller.signal }).then(d => {
+        if (!Array.isArray(d?.cities) || ![d.crude_current, d.crude_reference, d.crude_deviation, d.adjustment_inr].every(Number.isFinite) ||
+            !d.cities.every(c => typeof c.city === "string" && Number.isFinite(c.petrol) && Number.isFinite(c.diesel))) throw new Error("Invalid fuel data");
+        return d;
+      }),
+      requestJson<MacroData>(`${BASE}/api/india/macro`, { signal: controller.signal }).then(d => {
+        if (!d?.metric_metadata || !d.macro || !d.price_breakdown ||
+            !Object.values(d.macro).every(Number.isFinite) || !Object.values(d.price_breakdown).every(Number.isFinite)) throw new Error("Invalid macro data");
+        return d;
+      }),
     ]).then(([prices, macro]) => {
-      setIndiaData(prices?.cities ? prices : null);
-      setMacroData(macro?.metric_metadata ? macro : null);
+      if (controller.signal.aborted) return;
+      setIndiaData(prices.status === "fulfilled" ? prices.value : null);
+      setMacroData(macro.status === "fulfilled" ? macro.value : null);
+      if (prices.status === "rejected" || macro.status === "rejected")
+        setError("Some India data could not be loaded. Available sections are shown; retry to reload.");
       setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+    });
+    return () => controller.abort();
+  }, [BASE, retry]);
 
   const sortedCities = indiaData
     ? [...indiaData.cities].sort((a, b) =>
@@ -75,6 +92,7 @@ export default function IndiaPage() {
         </div>
 
         <p role="note" style={{ marginBottom: "12px", color: "var(--text-secondary)", fontSize: "12px" }}>City fuel scenarios and tax breakdown use unverified historical assumptions. They are not current retail observations. Published macro metrics have their own dates.</p>
+        {error && <p role="alert">{error} <button onClick={() => setRetry(v => v + 1)} disabled={loading}>Retry</button></p>}
         {/* Crude → India impact banner */}
         {indiaData && (
           <div style={{ background: isUp ? "var(--down-dim)" : "var(--up-dim)", border: `0.5px solid ${isUp ? "rgba(239,68,68,0.25)" : "rgba(34,197,94,0.25)"}`, borderRadius: "12px", padding: "1rem 1.25rem", marginBottom: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>

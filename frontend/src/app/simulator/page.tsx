@@ -1,7 +1,8 @@
 "use client";
 
+import { requestJson } from "@/lib/http";
 import { API_BASE_URL } from "@/lib/constants";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
 import { formatPrice } from "@/lib/utils";
@@ -62,33 +63,28 @@ export default function SimulatorPage() {
     if (commodity) setShockPrice(commodity.price);
   }, [selectedId]);
 
-  const runSim = useCallback(async (shock: number) => {
-    if (!commodity) return;
-    setLoading(true);
-    setSimError(null);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/simulate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commodity_id: selectedId, base_price: basePrice, shock_price: shock }),
-      });
-      if (!res.ok) throw new Error("Simulation rejected");
-      const data = await res.json();
-      setResult(data);
-    } catch (e) {
-      setResult(null);
-      setSimError("Scenario unavailable or outside supported range. Try a smaller price change.");
-    } finally {
-      setLoading(false);
-    }
-  }, [commodity, selectedId, basePrice]);
-
   useEffect(() => {
-    if (shockPrice !== null) {
-      const t = setTimeout(() => runSim(shockPrice), 300);
-      return () => clearTimeout(t);
-    }
-  }, [shockPrice, runSim]);
+    if (!commodity || shockPrice === null || basePrice <= 0) { setResult(null); setLoading(false); return; }
+    const controller = new AbortController();
+    setLoading(true); setSimError(null); setResult(null);
+    const timer = setTimeout(async () => {
+      try {
+        const data = await requestJson<SimResult>(`${API_BASE_URL}/api/simulate`, {
+          method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ commodity_id: selectedId, base_price: basePrice, shock_price: shockPrice }),
+        }, 30000);
+        if (!Array.isArray(data?.metrics) || data.commodity_id !== selectedId ||
+          !data.metrics.every(m => [m.baseline, m.shocked, m.delta, m.delta_pct].every(Number.isFinite)))
+          throw new Error("Invalid scenario response.");
+        if (!controller.signal.aborted) setResult(data);
+      } catch (e) {
+        if (!controller.signal.aborted) setSimError(e instanceof Error ? e.message : "Scenario failed. Adjust the slider to retry.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [selectedId, basePrice, shockPrice, !!commodity]);
 
   const sliderMin = basePrice * 0.5;
   const sliderMax = basePrice * 1.8;
@@ -167,6 +163,7 @@ export default function SimulatorPage() {
           </div>
         </div>
 
+        {loading && <p role="status">Calculating scenario…</p>}
         {/* Metrics grid */}
         {result && commodity && result.commodity_id === selectedId && result.base_price === basePrice && (
           <div>
@@ -205,7 +202,7 @@ export default function SimulatorPage() {
               })}
             </div>
             <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginTop: "1rem", textAlign: "right" }}>
-              Projections based on pre-estimated regression coefficients. For educational purposes only.
+              Illustrative uncalibrated sensitivity coefficients, not a forecast. For educational purposes only.
             </div>
           </div>
         )}

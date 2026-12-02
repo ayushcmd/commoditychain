@@ -4,112 +4,83 @@ import { useState, useEffect, useRef } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
 import { formatPrice } from "@/lib/utils";
-
-interface Alert {
-  id: string;
-  commodityId: string;
-  commodityName: string;
-  type: "above" | "below";
-  targetPrice: number;
-  createdAt: string;
-  triggered: boolean;
-  triggeredAt?: string;
-}
+import { Alert, parseAlerts, evaluateAlerts, notifyHits } from "@/lib/alerts";
 
 const STORAGE_KEY = "cc-alerts";
 
 function loadAlerts(): Alert[] {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]"); } catch { return []; }
+  try { return parseAlerts(localStorage.getItem(STORAGE_KEY) ?? "[]"); } catch { return []; }
 }
 function saveAlerts(a: Alert[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(a));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); return true; } catch { return false; }
 }
 
 export default function AlertsPage() {
-  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
+  const { commodities, records, isConnected, lastUpdated, priceNotice } = usePrices();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [selId, setSelId] = useState("");
   const [type, setType] = useState<"above" | "below">("above");
   const [target, setTarget] = useState("");
   const [notifPermission, setNotifPermission] = useState<NotificationPermission>("default");
-  const prevPrices = useRef<Record<string, number>>({});
+  const current = useRef<Alert[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const commit = (next: Alert[]) => { current.current = next; setAlerts(next); setStorageError(!saveAlerts(next)); };
 
   useEffect(() => {
-    setAlerts(loadAlerts());
+    current.current = loadAlerts();
+    setAlerts(current.current);
+    setLoaded(true);
     if (typeof Notification !== "undefined") setNotifPermission(Notification.permission);
   }, []);
 
   useEffect(() => {
-    if (!commodities.length || !alerts.length) return;
-    const updated = [...alerts];
-    let changed = false;
-
-    for (const alert of updated) {
-      if (alert.triggered) continue;
-      const com = commodities.find(c => c.id === alert.commodityId);
-      if (!com || com.isStale) continue;
-      const prev = prevPrices.current[com.id];
-      const now  = com.price;
-      const hit  = alert.type === "above" ? now >= alert.targetPrice : now <= alert.targetPrice;
-
-      if (hit && prev !== undefined) {
-        alert.triggered = true;
-        alert.triggeredAt = new Date().toISOString();
-        changed = true;
-
-        if (notifPermission === "granted") {
-          new Notification(`CommodityChain Alert`, {
-            body: `${alert.commodityName} is ${alert.type} ${formatPrice(alert.targetPrice)} — now at ${formatPrice(now)}`,
-          });
-        }
-      }
-      prevPrices.current[com.id] = now;
-    }
-
-    if (changed) {
-      saveAlerts(updated);
-      setAlerts([...updated]);
-    } else {
-      commodities.filter(c => !c.isStale).forEach(c => { prevPrices.current[c.id] = c.price; });
-    }
-  }, [commodities]);
+    if (!loaded) return;
+    const { next, hits } = evaluateAlerts(current.current, records);
+    if (!hits.length) return;
+    // Commit one-shot state before attempting notifications.
+    commit(next);
+    if (typeof Notification !== "undefined")
+      notifyHits(hits, Notification.permission, ({ alert, price }) =>
+        new Notification("CommodityChain Alert", {
+          body: `${alert.commodityName} is at ${formatPrice(price)} (target ${formatPrice(alert.targetPrice)})`,
+          tag: alert.id,
+        }));
+  }, [records, alerts, loaded]);
 
   const requestNotif = async () => {
     if (typeof Notification === "undefined") return;
-    const perm = await Notification.requestPermission();
-    setNotifPermission(perm);
+    try { setNotifPermission(await Notification.requestPermission()); } catch { setNotifPermission("denied"); }
   };
 
   const addAlert = () => {
     const com = commodities.find(c => c.id === selId);
-    const t   = parseFloat(target);
-    if (!com || isNaN(t) || t <= 0) return;
+    const t = Number(target);
+    if (!com || !Number.isFinite(t) || t <= 0 || current.current.length >= 200) return;
 
     const newAlert: Alert = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       commodityId: selId,
       commodityName: com.name,
+      unit: com.unit,
       type,
       targetPrice: t,
       createdAt: new Date().toISOString(),
       triggered: false,
     };
-    const next = [newAlert, ...alerts];
-    saveAlerts(next);
-    setAlerts(next);
+    const next = [newAlert, ...current.current];
+    commit(next);
     setTarget("");
   };
 
   const removeAlert = (id: string) => {
-    const next = alerts.filter(a => a.id !== id);
-    saveAlerts(next);
-    setAlerts(next);
+    const next = current.current.filter(a => a.id !== id);
+    commit(next);
   };
 
   const clearTriggered = () => {
-    const next = alerts.filter(a => !a.triggered);
-    saveAlerts(next);
-    setAlerts(next);
+    const next = current.current.filter(a => !a.triggered);
+    commit(next);
   };
 
   const selectedCom = commodities.find(c => c.id === selId);
@@ -129,13 +100,15 @@ export default function AlertsPage() {
       <main style={{ maxWidth: "820px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>Price Alerts</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Get browser notifications when a commodity crosses your target price. Stored locally — no login needed.</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>One-shot alerts fire when a fresh provider quote meets or passes your target, including an already-met condition. Monitoring runs only while this Alerts page is open; browser notifications are optional and not guaranteed.</p>
         </div>
 
+        {storageError && <p role="alert">Local storage unavailable. Alerts may be lost on reload.</p>}
+        {alerts.some(a => !a.triggered && a.commodityId === "aluminium" && !a.unit) && <p role="alert">Legacy aluminium alerts are paused after the unit correction. Remove and recreate them in USD per metric tonne.</p>}
         {/* Notification permission banner */}
         {notifPermission !== "granted" && (
           <div style={{ background: "var(--surface-orange)", border: "0.5px solid var(--orange-border)", borderRadius: "10px", padding: "12px 16px", marginBottom: "1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ fontSize: "13px", color: "var(--orange-bright)" }}>Enable browser notifications to receive real-time alerts</div>
+            <div style={{ fontSize: "13px", color: "var(--orange-bright)" }}>Enable optional browser notifications (in-page alerts still work without permission)</div>
             <button onClick={requestNotif} style={{ background: "var(--orange-mid)", border: "none", borderRadius: "7px", padding: "6px 14px", fontSize: "12px", fontWeight: 500, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>Enable</button>
           </div>
         )}
@@ -172,7 +145,7 @@ export default function AlertsPage() {
                 placeholder={selectedCom ? String(selectedCom.price.toFixed(2)) : "0.00"}
                 style={inputStyle} />
             </div>
-            <button onClick={addAlert} disabled={!selId || !target}
+            <button onClick={addAlert} disabled={!loaded || !selId || !target || !Number.isFinite(Number(target)) || Number(target) <= 0 || alerts.length >= 200}
               style={{ background: selId && target ? "var(--orange-mid)" : "var(--bg-elevated)", border: "none", borderRadius: "8px", padding: "9px 18px", fontSize: "13px", fontWeight: 500, color: selId && target ? "#fff" : "var(--text-tertiary)", cursor: selId && target ? "pointer" : "not-allowed", fontFamily: "var(--font-ui)", whiteSpace: "nowrap" }}>
               Set Alert
             </button>
@@ -236,7 +209,7 @@ export default function AlertsPage() {
 
         {alerts.length === 0 && (
           <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "3rem", textAlign: "center", color: "var(--text-tertiary)", fontSize: "13px" }}>
-            No alerts set. Create one above to get notified when a price crosses your target.
+            No alerts set. Create one above to get notified when a fresh quote meets your target.
           </div>
         )}
       </main>
