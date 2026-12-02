@@ -34,7 +34,7 @@ export function MarketIntelligence({records,loading}:{records:CommodityQuote[];l
   const labelDate=(d:string)=>d.slice(5);
   return <section className="card intel-section" aria-labelledby="intel-title">
     <div className="heat-heading"><div><h2 id="intel-title">Market intelligence</h2><p>Comparable historical performance and observed risk · Yahoo Finance</p></div>
-      <div className="heat-filters" role="group" aria-label="Historical analysis window">{([7,30] as const).map(d=><button type="button" key={d} aria-pressed={range===d} onClick={()=>setRange(d)}>{d} calendar days</button>)}</div></div>
+      <div className="heat-filters" role="group" aria-label="Historical analysis window">{([14,30] as const).map(d=><button type="button" key={d} aria-pressed={range===d} onClick={()=>setRange(d)}>{d} calendar days</button>)}</div></div>
     <div className="heat-filters" role="group" aria-label="Intelligence sector">{(["all","energy","metals"] as const).map(s=><button type="button" key={s} aria-pressed={sector===s} onClick={()=>setSector(s)}>{s==="all"?"All markets":names[s]}</button>)}</div>
     <p className="heat-note">Rebases each included commodity to 100 on the first exact shared observation date. Sector lines are fixed-cohort equal-initial-weight averages, not official indices. Returns are historical observations, not forecasts.</p>
     <div className="heat-summary">

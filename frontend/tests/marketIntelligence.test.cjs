@@ -70,8 +70,9 @@ test("sector and range filters constrain the comparison, empty feed retains conf
   const r=marketIntelligence(records,30,"energy",now);
   assert.equal(r.included,1);assert.equal(r.total,3);assert.equal(r.sectors.length,1);
   assert.equal(r.highestVolatility.id,"crude-wti");
-  const short=marketIntelligence(records,7,"all",now);
-  assert.equal(short.included,0);
+  const old=quote("gold",[100,101,102,103,104,105],{history:[...history([80,85,90,95,98],7),...history([100],29)]});
+  assert.equal(marketIntelligence([old],30,"all",now).included,1);
+  assert.equal(marketIntelligence([old],14,"all",now).included,0);
   const e=marketIntelligence([],30,"all",now);
   assert.equal(e.total,8);assert.equal(e.included,0);assert.equal(e.highestVolatility,null);
   assert.ok(e.sectors.every(s=>s.performance===null));

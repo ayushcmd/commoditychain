@@ -3,7 +3,7 @@ import { COMMODITIES_CONFIG } from "./constants";
 import { quoteStatus, type Sector } from "./marketPerformance";
 import { normalizeHistory } from "./technicalIndicators";
 
-export type IntelligenceRange = 7 | 30;
+export type IntelligenceRange = 14 | 30;
 export const MIN_COMMON_BARS = 6;
 const DAY = 86400000;
 
