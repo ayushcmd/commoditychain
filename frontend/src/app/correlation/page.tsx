@@ -84,14 +84,14 @@ export default function CorrelationPage() {
         ) : data && data.ids.length === 0 ? (
           <div style={{ padding: "24px", color: "var(--text-secondary)" }}>No observed provider histories available for correlation.</div>
         ) : data && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "16px" }}>
 
             {/* Heatmap */}
-            <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.25rem", overflowX: "auto" }}>
-              <table style={{ borderCollapse: "separate", borderSpacing: "3px", width: "100%" }}>
+            <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1rem", minWidth: 0, overflowX: "auto" }}>
+              <table style={{ borderCollapse: "separate", borderSpacing: "3px", width: "100%", minWidth: "535px", tableLayout: "fixed" }}>
                 <thead>
                   <tr>
-                    <th style={{ width: "70px" }} />
+                    <th style={{ width: "58px" }} />
                     {data.ids.map(id => (
                       <th key={id} style={{ textAlign: "center", padding: "4px 2px", fontSize: "10px", fontWeight: 500, color: "var(--text-tertiary)", fontFamily: "var(--font-ui)", letterSpacing: "0.04em", width: "60px" }}>
                         {SHORT[id] ?? id.substring(0, 5).toUpperCase()}
@@ -113,10 +113,13 @@ export default function CorrelationPage() {
                         return (
                           <td key={colId}
                             onMouseEnter={() => setHovered({ a: rowId, b: colId })}
-                            onMouseLeave={() => setHovered(null)}
+                            onClick={() => setHovered({ a: rowId, b: colId })}
+                            tabIndex={0}
+                            onFocus={() => setHovered({ a: rowId, b: colId })}
+                            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setHovered({ a: rowId, b: colId }); } }}
                             style={{ textAlign: "center", padding: 0, cursor: "pointer" }}>
                             <div style={{
-                              width: "54px", height: "44px", borderRadius: "6px",
+                              width: "100%", height: "44px", borderRadius: "6px",
                               background: isSelf ? "var(--surface-orange)" : bg + (isSelf ? "" : "40"),
                               border: isHov ? "1.5px solid var(--orange-mid)" : isSelf ? "0.5px solid var(--orange-border)" : "0.5px solid transparent",
                               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
@@ -136,7 +139,7 @@ export default function CorrelationPage() {
             </div>
 
             {/* Info panel */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "12px", alignItems: "start" }}>
 
               {/* Hovered cell detail */}
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem", minHeight: "120px" }}>
@@ -161,7 +164,7 @@ export default function CorrelationPage() {
                     </div>
                   </>
                 ) : (
-                  <div style={{ color: "var(--text-tertiary)", fontSize: "12px", paddingTop: "1rem" }}>Hover over any cell to see pair details</div>
+                  <div style={{ color: "var(--text-tertiary)", fontSize: "12px", paddingTop: "1rem" }}>Hover, focus or select a cell to see pair details</div>
                 )}
               </div>
 

@@ -87,6 +87,39 @@ class AnalystSecurityTests(unittest.IsolatedAsyncioTestCase):
         analyst._global.extend([analyst.time.monotonic()] * analyst.GLOBAL_LIMIT)
         self.assertEqual((await self.ask()).status_code, 429)
 
+    async def test_supported_model_payload_and_reasoning_not_returned(self):
+        data = {"choices": [{"finish_reason": "stop", "message": {"content": "Gold is a metal.", "reasoning": "private reasoning"}}]}
+        with patch.object(analyst, "MODEL", "openai/gpt-oss-120b"), patch.object(analyst.httpx.AsyncClient, "post", new=AsyncMock(return_value=self.response(data=data))) as upstream:
+            result = await self.client.request("POST", "/api/analyst", json={"question": "Gold"})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["model"], "openai/gpt-oss-120b")
+        self.assertNotIn("private reasoning", result.text)
+        payload = upstream.call_args.kwargs["json"]
+        self.assertEqual(payload["max_completion_tokens"], 1024)
+        self.assertEqual(payload["reasoning_effort"], "low")
+        self.assertFalse(payload["include_reasoning"])
+        self.assertNotIn("max_tokens", payload)
+
+    async def test_unsupported_model_rejected_before_provider(self):
+        with patch.object(analyst, "MODEL", "llama-3.3-70b-versatile"), patch.object(analyst.httpx.AsyncClient, "post", new=AsyncMock()) as upstream:
+            result = await self.client.request("POST", "/api/analyst", json={"question": "Gold"})
+        self.assertEqual(result.status_code, 503)
+        upstream.assert_not_awaited()
+
+    async def test_provider_access_failure_is_safe(self):
+        for status in (400, 401, 403, 404):
+            with patch.object(analyst.httpx.AsyncClient, "post", new=AsyncMock(return_value=self.response(status, {"error": "private-test-key"}))):
+                result = await self.client.request("POST", "/api/analyst", json={"question": "Gold"})
+            self.assertEqual(result.status_code, 503)
+            self.assertNotIn("private-test-key", result.text)
+
+    async def test_truncated_completion_is_not_a_success(self):
+        data = {"choices": [{"finish_reason": "length", "message": {"content": "Partial answer"}}]}
+        with patch.object(analyst.httpx.AsyncClient, "post", new=AsyncMock(return_value=self.response(data=data))):
+            result = await self.client.request("POST", "/api/analyst", json={"question": "Gold"})
+        self.assertEqual(result.status_code, 502)
+        self.assertNotIn("Partial answer", result.text)
+
     async def test_invalid_export_format(self):
         for path in ("/api/export?format=html", "/api/export/gold?format=exe"):
             self.assertEqual((await self.client.get(path)).status_code, 422)

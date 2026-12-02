@@ -128,7 +128,7 @@ export default function SimulatorPage() {
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "4px" }}>PRICE CHANGE</div>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "16px", fontWeight: 600, color: isIncrease ? "var(--down)" : "var(--up)" }}>
-                {commodity ? `${isIncrease ? "+" : ""}${formatPrice(priceChange)} (${priceChangePct.toFixed(1)}%)` : "—"}
+                {commodity ? `${priceChange > 0 ? "+" : ""}${formatPrice(priceChange)} (${priceChangePct.toFixed(1)}%)` : "—"}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>

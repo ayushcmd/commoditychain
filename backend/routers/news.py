@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
@@ -94,6 +95,26 @@ def _article(raw, commodity: str, now: datetime) -> dict | None:
     }
 
 
+# Lexical relevance over provider title/description, not editorial verification.
+_TOPIC = {
+    "crude-wti": r"\b(?:crude oil|wti|west texas intermediate)\b",
+    "crude-brent": r"\b(?:brent|crude oil)\b",
+    "natural-gas": r"\b(?:natural gas|lng|henry hub)\b",
+    "gold": r"\bgold\b",
+    "silver": r"\bsilver\b",
+    "copper": r"\bcopper\b",
+    "aluminium": r"\b(?:aluminium|aluminum)\b",
+    "platinum": r"\bplatinum\b",
+}
+_MARKET = re.compile(r"\b(?:price[s]?|futures?|spot|bullion|supply|demand|inventor(?:y|ies)|stockpiles?|production|exports?|imports?|output|barrel[s]?|commodity|commodities|market[s]?|opec|refiner(?:y|ies))\b", re.I)
+
+
+def _relevant(article, commodity):
+    text = article["title"] + " " + article["description"]
+    patterns = _TOPIC.values() if commodity == "all" else (_TOPIC[commodity],)
+    return bool(_MARKET.search(text) and any(re.search(p, text, re.I) for p in patterns))
+
+
 def _retry_seconds(value: str | None) -> int | None:
     if not value:
         return None
@@ -145,11 +166,14 @@ async def _fetch_newsapi(commodity: str, key: str) -> list[dict]:
     if not isinstance(raw_articles, list):
         raise NewsFailure("invalid_response")
     articles = {}
+    valid_count = 0
     for raw in raw_articles:
         article = _article(raw, commodity, now)
         if article is not None:
-            articles.setdefault(article["id"], article)
-    if raw_articles and not articles:
+            valid_count += 1
+            if _relevant(article, commodity):
+                articles.setdefault(article["id"], article)
+    if raw_articles and not valid_count:
         raise NewsFailure("no_valid_articles")
     return sorted(articles.values(), key=lambda a: a["publishedAt"], reverse=True)
 

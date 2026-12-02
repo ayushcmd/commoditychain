@@ -4,7 +4,7 @@ import { API_BASE_URL } from "@/lib/constants";
 import { useState, useRef, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
-import { requestJson } from "@/lib/http";
+import { ApiError, requestJson } from "@/lib/http";
 
 type Persona = "normal" | "trader" | "student";
 
@@ -14,6 +14,9 @@ interface Message {
   content: string;
   persona?: Persona;
   timestamp: Date;
+  model?: string;
+  providerContext?: boolean;
+  failed?: boolean;
 }
 
 const PERSONA_CONFIG: Record<Persona, { label: string; desc: string; color: string }> = {
@@ -57,7 +60,7 @@ export default function AnalystPage() {
     setLoading(true);
 
     try {
-      const data = await requestJson<{ answer: string }>(`${API_BASE_URL}/api/analyst`, {
+      const data = await requestJson<{ answer: string; model: string; provider_context_used: boolean }>(`${API_BASE_URL}/api/analyst`, {
         signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -69,16 +72,23 @@ export default function AnalystPage() {
         id: (Date.now() + 1).toString(),
         role: "assistant",
         content: data.answer,
+        model: typeof data.model === "string" ? data.model : undefined,
+        providerContext: data.provider_context_used === true,
         persona,
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMsg]);
     } catch (error) {
       if (controller.signal.aborted) return;
+      setInput(q);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: `Request failed: ${error instanceof Error ? error.message : "Please retry."}`,
+        failed: true,
+        content: error instanceof ApiError && error.status === 503 ? "AI service unavailable. Check provider configuration or retry later." :
+          error instanceof ApiError && error.status === 502 ? "AI provider could not return a complete answer. Retry the question or try a shorter one." :
+          error instanceof ApiError && error.status === 504 ? "AI service timed out. Please retry." :
+          `Request failed: ${error instanceof Error ? error.message : "Please retry."}`,
         persona,
         timestamp: new Date(),
       }]);
@@ -98,7 +108,7 @@ export default function AnalystPage() {
         {/* Header */}
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>AI Price Analyst</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ask anything about commodity markets — powered by Groq Llama 3.3 70B with timestamped provider price context</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ask anything about commodity markets — powered by Groq with timestamped provider price context</p>
         </div>
 
         {/* Persona selector */}
@@ -152,6 +162,8 @@ export default function AnalystPage() {
                 <div style={{ fontSize: "10px", color: msg.role === "user" ? "rgba(255,255,255,0.6)" : "var(--text-tertiary)", marginTop: "5px", fontFamily: "var(--font-mono)" }}>
                   {msg.timestamp.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                   {msg.role === "assistant" && msg.persona && ` · ${PERSONA_CONFIG[msg.persona].label} mode`}
+                  {msg.failed && " · Request error"}
+                  {msg.model && ` · ${msg.model} · ${msg.providerContext ? "Provider context supplied" : "No provider quote context"}`}
                 </div>
               </div>
             </div>

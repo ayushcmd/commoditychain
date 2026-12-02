@@ -38,7 +38,7 @@ class NewsIntegrityTests(unittest.IsolatedAsyncioTestCase):
 
     def article(self, slug="gold-market", **updates):
         return {
-            "title": "Test provider article",
+            "title": "Gold and silver futures market report",
             "source": {"name": "Test publisher"},
             "url": "https://example.com/news/" + slug,
             "publishedAt": (self.now - timedelta(hours=2)).isoformat(),
@@ -170,6 +170,17 @@ class NewsIntegrityTests(unittest.IsolatedAsyncioTestCase):
         result = await self.feed()
         self.assertEqual(result["reason"], "no_valid_articles")
         self.assertEqual(result["articles"], [])
+
+    async def test_relevance_filter_omits_off_topic_articles(self):
+        self.success(self.article("irrelevant", title="Army opens AI data centers"),
+                     self.article("wrong-metal", title="Copper prices rise"),
+                     self.article("relevant", title="Gold futures fall as demand weakens"))
+        result = await self.feed("gold")
+        self.assertEqual([a["url"].split("/")[-1] for a in result["articles"]], ["relevant"])
+        self.success(self.article("off-topic", title="Company launches software"))
+        empty = await self.feed("silver")
+        self.assertEqual(empty["status"], "provider")
+        self.assertEqual(empty["articles"], [])
 
     async def test_http_filter_and_limit_validation(self):
         app = FastAPI()
