@@ -5,7 +5,7 @@ export const NAV_GROUPS = [
   ] },
   { label: "Tools", items: [
     { label: "Converter", href: "/converter" }, { label: "Watchlist", href: "/watchlist" },
-    { label: "Alerts", href: "/alerts" }, { label: "Export", href: "/export" },
+    { label: "Alerts", href: "/alerts" }, { label: "Export", href: "/export" }, { label: "Reports", href: "/reports" },
   ] },
   { label: "Intelligence", items: [
     { label: "Calendar", href: "/calendar" }, { label: "News", href: "/news" }, { label: "Learn", href: "/learn" },
