@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useDashboardPreferences } from "@/hooks/useDashboardPreferences";
+import { DashboardPreferences } from "@/components/DashboardPreferences";
+import { dashboardCardIds, toggleFavorite, type DashboardCategory } from "@/lib/dashboardPreferences";
+import { COMMODITIES_CONFIG } from "@/lib/constants";
 import { usePrices } from "@/hooks/usePrices";
 import { Topbar } from "@/components/Topbar";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
@@ -12,7 +15,7 @@ import {
 } from "@/lib/utils";
 import { Commodity } from "@/types";
 
-type Category = "all" | "energy" | "metals";
+
 
 /* ─── Mini bar chart ─────────────────────────────────────── */
 function BarChart({ data }: { data: { timestamp: string; price: number }[] }) {
@@ -37,7 +40,7 @@ function BarChart({ data }: { data: { timestamp: string; price: number }[] }) {
 }
 
 /* ─── Price card ─────────────────────────────────────────── */
-function PriceCard({ c, index }: { c: Commodity; index: number }) {
+function PriceCard({ c, index, compact, favorite, toggle, disabled }: { c: Commodity; index: number; compact:boolean; favorite:boolean; toggle:()=>void; disabled:boolean }) {
   const pos = c.changePercent >= 0;
   const vol = calcVolatility(c.history);
 
@@ -71,12 +74,13 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
           <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-1)", marginBottom: "1px" }}>{c.name}</div>
           <div style={{ fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>{c.unit}</div>
         </div>
+        <div className="dash-card-actions"><FavoriteButton name={c.name} favorite={favorite} toggle={toggle} disabled={disabled}/>
         <span style={{
           fontSize: "9px", fontWeight: 600, padding: "2px 7px", borderRadius: "20px", letterSpacing: "0.04em",
           background: `${VOLATILITY_COLORS[vol]}18`, color: VOLATILITY_COLORS[vol], border: `0.5px solid ${VOLATILITY_COLORS[vol]}40`,
         }}>
           {VOLATILITY_LABELS[vol]}
-        </span>
+        </span></div>
       </div>
 
       {/* Price */}
@@ -97,6 +101,7 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
         </span>
       </div>
 
+      {!compact && <>
       {/* Bar chart */}
       <div style={{ fontSize: "9px", color: "var(--text-3)", marginBottom: "4px" }}>Recent daily provider bars · relative scale</div>
       <BarChart data={c.history} />
@@ -114,16 +119,21 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
           </div>
         ))}
       </div>
+      </>}
     </div>
   );
 }
 
+function FavoriteButton({name,favorite,toggle,disabled}:{name:string;favorite:boolean;toggle:()=>void;disabled:boolean}){return <button type="button" className="dash-star" aria-label={(favorite?"Remove ":"Add ")+name+(favorite?" from favourites":" to favourites")} aria-pressed={favorite} disabled={disabled} onClick={toggle}>{favorite?"★":"☆"}</button>;}
+
 /* ─── Main page ──────────────────────────────────────────── */
 export default function DashboardPage() {
   const { commodities, loading, error, lastUpdated, isConnected, refresh, priceNotice, records } = usePrices();
-  const [cat, setCat] = useState<Category>("all");
-
-  const filtered = cat === "all" ? commodities : commodities.filter(c => c.category === cat);
+  const preferences = useDashboardPreferences();
+  const {prefs,loaded,update}=preferences;
+  const cat=prefs.category;
+  const cardIds=dashboardCardIds(prefs);
+  const favorite=(id:string)=>update(p=>toggleFavorite(p,id));
 
 
   return (
@@ -157,8 +167,9 @@ export default function DashboardPage() {
           <div style={{ background: "var(--dn-bg)", border: "0.5px solid rgba(220,38,38,0.25)", borderRadius: "9px", padding: "10px 14px", marginBottom: "1rem", fontSize: "12px", color: "var(--dn)" }}>{error}</div>
         )}
 
-        <MarketHeatmap records={records} loading={loading} />
-        <MarketIntelligence records={records} loading={loading} />
+        <DashboardPreferences {...preferences} />
+        {prefs.heatmap && <MarketHeatmap records={records} loading={loading} />}
+        {prefs.intelligence && <MarketIntelligence records={records} loading={loading} /> }
 
         {/* Main grid: cards left, movers + trend right */}
         <div className="dashboard-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: "16px", alignItems: "start" }}>
@@ -167,18 +178,19 @@ export default function DashboardPage() {
           <div>
             {/* Filter tabs */}
             <div style={{ display: "flex", gap: "4px", marginBottom: "1rem", background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "10px", padding: "4px", width: "fit-content" }}>
-              {(["all", "energy", "metals"] as Category[]).map(t => (
-                <button key={t} onClick={() => setCat(t)}
+              {(["all", "energy", "metals"] as DashboardCategory[]).map(t => (
+                <button key={t} type="button" aria-pressed={cat===t} disabled={!loaded} onClick={() => update(p=>({...p,category:t}))}
                   style={{ background: cat === t ? "var(--orange-mid)" : "transparent", border: "none", borderRadius: "7px", padding: "5px 14px", fontSize: "12px", fontWeight: 500, color: cat === t ? "#fff" : "var(--text-2)", cursor: "pointer", fontFamily: "var(--font-ui)", transition: "all 0.15s", textTransform: "capitalize" }}>
                   {t === "all" ? "All Markets" : t.charAt(0).toUpperCase() + t.slice(1)}
                 </button>
               ))}
             </div>
 
+            <p className="heat-note">{cardIds.length} configured price cards · {prefs.favoritesOnly?"favourites only":"favourites first"} · {prefs.density}</p>
             {/* Skeletons */}
             {loading && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: "10px" }}>
-                {Array.from({ length: 8 }).map((_, i) => (
+                {Array.from({ length: cardIds.length }).map((_, i) => (
                   <div key={i} className="card skeleton" style={{ height: "200px" }} />
                 ))}
               </div>
@@ -187,23 +199,26 @@ export default function DashboardPage() {
             {/* Cards */}
             {!loading && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: "10px" }}>
-                {filtered.map((c, i) => <PriceCard key={c.id} c={c} index={i} />)}
-                {records.filter(c => (cat === "all" || c.category === cat) && !filtered.some(q => q.id === c.id)).map(c => (
-                  <div key={c.id} className="card" style={{ padding: "1.1rem 1.25rem" }}>
-                    <strong>{c.name}</strong>
-                    <div style={{ fontSize: "20px", margin: "8px 0" }}>{formatPrice(c.price, c.currency)}</div>
-                    <div style={{ fontSize: "12px", color: "var(--orange-bright)" }}>
-                      {c.dataStatus === "unavailable" ? "Provider data unavailable" : "Incomplete quote — change unavailable"}
-                      {c.isStale && " (stale)"}
-                    </div>
-                    {c.sourceTimestamp && <div style={{ fontSize: "10px" }}>Yahoo Finance · {new Date(c.sourceTimestamp).toLocaleString("en-IN")}</div>}
-                  </div>
-                ))}
+                {cardIds.map((id,i)=>{
+                  const cfg=COMMODITIES_CONFIG.find(c=>c.id===id)!;
+                  const matches=records.filter(c=>c.id===id);
+                  const q=matches.length===1?matches[0]:undefined;
+                  const c=q?commodities.find(c=>c.id===id):undefined;
+                  const fav=prefs.favorites.includes(id);
+                  if(c)return <PriceCard key={id} c={c} index={i} compact={prefs.density==="compact"} favorite={fav} toggle={()=>favorite(id)} disabled={!loaded}/>;
+                  return <div key={id} className="card" style={{padding:"1.1rem 1.25rem"}}>
+                    <div className="heat-heading"><strong>{cfg.name}</strong><FavoriteButton name={cfg.name} favorite={fav} toggle={()=>favorite(id)} disabled={!loaded}/></div>
+                    <div className="heat-note">{cfg.unit}</div>
+                    <div style={{fontSize:"20px",margin:"8px 0"}}>{formatPrice(q?.price??null,cfg.currency)}</div>
+                    <div className="heat-note">{!q||q.dataStatus==="unavailable"?"Provider data unavailable":"Incomplete quote — change unavailable"}{q?.isStale?" (stale)":""}</div>
+                    {q?.sourceTimestamp&&<div className="heat-note">Yahoo Finance · {new Date(q.sourceTimestamp).toLocaleString("en-IN")}</div>}
+                  </div>;
+                })}
               </div>
             )}
 
-            {!loading && !records.some(c => cat === "all" || c.category === cat) && (
-              <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-3)", fontSize: "13px" }}>No commodity quotes available in this category.</div>
+            {!loading && cardIds.length===0 && (
+              <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-3)", fontSize: "13px" }}>No favourites match this category. Choose another category or add favourites in the settings.</div>
             )}
           </div>
 
@@ -233,7 +248,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <ReferencePrices />
+        {prefs.references && <ReferencePrices />}
 
         {/* Footer */}
         <div style={{ marginTop: "2.5rem", paddingTop: "1.25rem", borderTop: "0.5px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
