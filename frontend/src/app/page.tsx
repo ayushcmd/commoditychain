@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePrices } from "@/hooks/usePrices";
 import { Topbar } from "@/components/Topbar";
-import { Sparkline } from "@/components/charts/Sparkline";
+import { MarketHeatmap } from "@/components/MarketHeatmap";
 import {
   formatPrice, formatPercent, formatChange,
   calcVolatility, VOLATILITY_COLORS, VOLATILITY_LABELS,
@@ -96,7 +96,7 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
       </div>
 
       {/* Bar chart */}
-      <div style={{ fontSize: "9px", color: "var(--text-3)", marginBottom: "4px" }}>Recent daily closes · relative scale</div>
+      <div style={{ fontSize: "9px", color: "var(--text-3)", marginBottom: "4px" }}>Recent daily provider bars · relative scale</div>
       <BarChart data={c.history} />
 
       {/* H/L footer */}
@@ -116,25 +116,6 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
   );
 }
 
-/* ─── Movers table row ───────────────────────────────────── */
-function MoverRow({ c, rank }: { c: Commodity; rank: number }) {
-  const pos = c.changePercent >= 0;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 0", borderBottom: "0.5px solid var(--border)" }}>
-      <div style={{ width: "20px", fontSize: "11px", color: "var(--text-3)", fontFamily: "var(--font-mono)", textAlign: "right" }}>{rank}</div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-1)" }}>{c.name}</div>
-        <div style={{ fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>{c.unit}</div>
-      </div>
-      <Sparkline data={c.history} width={60} height={24} positive={pos} />
-      <div style={{ textAlign: "right", minWidth: "80px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: 600, color: "var(--text-1)" }}>{formatPrice(c.price, c.currency)}</div>
-        <span className={pos ? "up-pill" : "dn-pill"}>{formatPercent(c.changePercent)}</span>
-      </div>
-    </div>
-  );
-}
-
 /* ─── Main page ──────────────────────────────────────────── */
 export default function DashboardPage() {
   const { commodities, loading, error, lastUpdated, isConnected, refresh, priceNotice, records } = usePrices();
@@ -142,13 +123,6 @@ export default function DashboardPage() {
 
   const filtered = cat === "all" ? commodities : commodities.filter(c => c.category === cat);
 
-  const gainers = commodities.filter(c => c.changePercent > 0).length;
-  const losers  = commodities.filter(c => c.changePercent < 0).length;
-
-  const sorted   = [...commodities].sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent));
-  const topMover = sorted[0];
-  const topGain  = [...commodities].sort((a, b) => b.changePercent - a.changePercent)[0];
-  const topLoss  = [...commodities].sort((a, b) => a.changePercent - b.changePercent)[0];
 
   return (
     <>
@@ -181,22 +155,7 @@ export default function DashboardPage() {
           <div style={{ background: "var(--dn-bg)", border: "0.5px solid rgba(220,38,38,0.25)", borderRadius: "9px", padding: "10px 14px", marginBottom: "1rem", fontSize: "12px", color: "var(--dn)" }}>{error}</div>
         )}
 
-        {/* Stats row — 5 cards */}
-        <div className="dashboard-stats" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "10px", marginBottom: "1.5rem" }}>
-          {[
-            { label: "Available Quotes",  value: commodities.length,  col: "var(--text-1)", mono: true },
-            { label: "Gainers",        value: gainers,              col: "var(--up)",     mono: true },
-            { label: "Losers",         value: losers,               col: "var(--dn)",     mono: true },
-            { label: "Top Gainer",     value: topGain?.name ?? "—", sub: topGain ? formatPercent(topGain.changePercent) : "", col: "var(--up)", mono: false },
-            { label: "Top Loser",      value: topLoss?.name ?? "—", sub: topLoss ? formatPercent(topLoss.changePercent) : "", col: "var(--dn)", mono: false },
-          ].map((s, i) => (
-            <div key={i} className="card" style={{ padding: "1rem 1.1rem" }}>
-              <div style={{ fontSize: "9px", color: "var(--text-3)", letterSpacing: "0.09em", marginBottom: "6px", textTransform: "uppercase" }}>{s.label}</div>
-              <div style={{ fontFamily: s.mono ? "var(--font-mono)" : "var(--font-ui)", fontSize: s.mono ? "24px" : "14px", fontWeight: 700, color: s.col, letterSpacing: s.mono ? "-0.03em" : "-0.01em", lineHeight: 1.1 }}>{s.value}</div>
-              {"sub" in s && s.sub && <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: s.col, marginTop: "3px", opacity: 0.85 }}>{s.sub}</div>}
-            </div>
-          ))}
-        </div>
+        <MarketHeatmap records={records} loading={loading} />
 
         {/* Main grid: cards left, movers + trend right */}
         <div className="dashboard-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: "16px", alignItems: "start" }}>
@@ -247,45 +206,6 @@ export default function DashboardPage() {
 
           {/* Right panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-
-            {/* Top movers */}
-            <div className="card" style={{ padding: "1.1rem 1.25rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-1)" }}>Top Movers</div>
-                <span style={{ fontSize: "10px", color: "var(--text-3)" }}>24h change</span>
-              </div>
-              {sorted.slice(0, 5).map((c, i) => <MoverRow key={c.id} c={c} rank={i + 1} />)}
-            </div>
-
-            {/* Market summary */}
-            <div className="card" style={{ padding: "1.1rem 1.25rem" }}>
-              <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-1)", marginBottom: "0.9rem" }}>Market Sentiment</div>
-              {/* Visual gauge */}
-              <div style={{ marginBottom: "10px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-3)", marginBottom: "6px" }}>
-                  <span>Bearish</span>
-                  <span>Bullish</span>
-                </div>
-                <div style={{ height: "8px", background: "var(--bg-elevated)", borderRadius: "4px", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${commodities.length ? (gainers / commodities.length) * 100 : 50}%`, background: "linear-gradient(90deg, var(--dn), var(--up))", borderRadius: "4px", transition: "width 0.5s var(--ease)" }} />
-                </div>
-                <div style={{ textAlign: "center", marginTop: "6px", fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: 600, color: gainers > losers ? "var(--up)" : "var(--dn)" }}>
-                  {!commodities.length ? "No data" : gainers > losers ? "Mostly Bullish" : gainers < losers ? "Mostly Bearish" : "Mixed"}
-                </div>
-              </div>
-
-              {/* Breakdown */}
-              {[
-                { label: "Gainers",   value: gainers, color: "var(--up)" },
-                { label: "Losers",    value: losers,  color: "var(--dn)" },
-                { label: "Unchanged", value: commodities.length - gainers - losers, color: "var(--text-3)" },
-              ].map(s => (
-                <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderTop: "0.5px solid var(--border)" }}>
-                  <span style={{ fontSize: "12px", color: "var(--text-2)" }}>{s.label}</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", fontWeight: 700, color: s.color }}>{s.value}</span>
-                </div>
-              ))}
-            </div>
 
             {/* Quick nav cards */}
             <div className="card" style={{ padding: "1.1rem 1.25rem" }}>
