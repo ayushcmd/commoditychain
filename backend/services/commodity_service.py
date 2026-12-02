@@ -2,9 +2,13 @@
 import asyncio
 import logging
 import math
+import time
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
 import yfinance as yf
+from yfinance.exceptions import YFRateLimitError
 from models.commodity import Commodity, PricePoint
 
 logger = logging.getLogger(__name__)
@@ -28,6 +32,53 @@ _last_real: dict[str, Commodity] = {}
 _cache_ts: datetime | None = None
 _refresh_task: asyncio.Task | None = None
 REQUEST_WAIT_SECONDS = 8
+HISTORY_TTL = timedelta(minutes=15)
+TICKER_TIMEOUT = 15
+REFRESH_TIMEOUT = 45
+MAX_WORKERS = 3
+RATE_COOLDOWN = 900
+MAX_COOLDOWN = 3600
+_executor = ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix="quotes")
+_guard = threading.Lock()
+_pending = {}
+_history_cache = {}
+_block_until = 0.0
+_rate_failures = 0
+_metrics = {"historyCalls": 0, "rateLimits": 0, "timeouts": 0, "refreshes": 0, "lastRefreshSeconds": None}
+# Do not hide upstream exceptions; rate limits must reach the circuit breaker.
+yf.config.debug.hide_exceptions = False
+
+
+def _blocked():
+    with _guard:
+        return time.monotonic() < _block_until
+
+
+def _rate_limit():
+    global _block_until, _rate_failures
+    with _guard:
+        _metrics["rateLimits"] += 1
+        now = time.monotonic()
+        if now >= _block_until:
+            _rate_failures += 1
+            _block_until = now + min(MAX_COOLDOWN, RATE_COOLDOWN * 2 ** min(_rate_failures - 1, 4))
+            logger.warning("Yahoo Finance circuit open for %ds", int(_block_until - now))
+
+
+def _history(ticker, **kwargs):
+    if _blocked():
+        raise ProviderCoolingDown()
+    with _guard:
+        _metrics["historyCalls"] += 1
+    try:
+        return ticker.history(timeout=8, auto_adjust=False, **kwargs)
+    except YFRateLimitError:
+        _rate_limit()
+        raise
+
+
+class ProviderCoolingDown(Exception):
+    pass
 
 
 def _now() -> datetime:
@@ -46,7 +97,7 @@ def _fetch_yfinance(symbol: str) -> dict | None:
     """Price and timestamp come from the same observed intraday bar."""
     try:
         ticker = yf.Ticker(symbol)
-        bars = ticker.history(period="5d", interval="5m", auto_adjust=False, timeout=10)
+        bars = _history(ticker, period="5d", interval="5m")
         observations = []
         for idx, row in bars.iterrows():
             price = _finite(row.get("Close"))
@@ -61,17 +112,28 @@ def _fetch_yfinance(symbol: str) -> dict | None:
             return None
         history = []
         previous_close = None
+        cached = _history_cache.get(symbol)
         try:
-            daily = ticker.history(period="30d", interval="1d", auto_adjust=False, timeout=10)
-            for day, record in daily.sort_index().iterrows():
-                close = _finite(record.get("Close"))
-                if close is None:
-                    continue
-                history.append(PricePoint(timestamp=day.strftime("%Y-%m-%d"), price=close))
-                if day.date() < idx.date():
-                    previous_close = close
+            if cached is None or _now() - cached[0] >= HISTORY_TTL:
+                daily = _history(ticker, period="30d", interval="1d")
+                points = []
+                for day, record in daily.sort_index().iterrows():
+                    close = _finite(record.get("Close"))
+                    if close is not None:
+                        points.append(PricePoint(timestamp=day.strftime("%Y-%m-%d"), price=close))
+                if points:
+                    cached = (_now(), points)
+                    _history_cache[symbol] = cached
+        except (YFRateLimitError, ProviderCoolingDown):
+            pass  # keep the already observed intraday quote
         except Exception as exc:
             logger.warning("Daily history unavailable for %s: %s", symbol, type(exc).__name__)
+        if cached:
+            history = cached[1]
+            # Derive previous close from the quote's exchange-local session date.
+            for point in history:
+                if point.timestamp < idx.strftime("%Y-%m-%d"):
+                    previous_close = point.price
         window = [r for t, r, _ in observations if t >= idx - timedelta(hours=24)]
         highs = [v for r in window if (v := _finite(r.get("High"))) is not None]
         lows = [v for r in window if (v := _finite(r.get("Low"))) is not None]
@@ -79,6 +141,10 @@ def _fetch_yfinance(symbol: str) -> dict | None:
                     high24h=max(highs) if highs else None,
                     low24h=min(lows) if lows else None,
                     history=history, sourceTimestamp=stamp.isoformat())
+    except YFRateLimitError:
+        return None
+    except ProviderCoolingDown:
+        return None
     except Exception as exc:
         logger.warning("Yahoo Finance unavailable for %s: %s", symbol, type(exc).__name__)
         return None
@@ -109,24 +175,77 @@ def _observed(cfg, data) -> Commodity:
     ))
 
 
+async def _fetch_one(cfg, slots):
+    symbol = cfg["yf_symbol"]
+    async with slots:
+        if _blocked():
+            return None
+        # Keep timed-out threads registered until they actually exit; no unbounded
+        # submission queue and no duplicate work for the same ticker.
+        with _guard:
+            for key, future in list(_pending.items()):
+                if future.done():
+                    _pending.pop(key, None)
+            if symbol in _pending or len(_pending) >= MAX_WORKERS:
+                return None
+            future = _executor.submit(_fetch_yfinance, symbol)
+            _pending[symbol] = future
+        try:
+            return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(future)), TICKER_TIMEOUT)
+        except asyncio.TimeoutError:
+            with _guard:
+                _metrics["timeouts"] += 1
+            return None
+        except YFRateLimitError:
+            _rate_limit()
+            return None
+        except Exception as exc:
+            logger.warning("Ticker task failed for %s: %s", symbol, type(exc).__name__)
+            return None
+
+
 async def _fetch_all() -> list[Commodity]:
-    results = []
-    for cfg in COMMODITIES_CONFIG:
-        data = await asyncio.to_thread(_fetch_yfinance, cfg["yf_symbol"])
-        cid = cfg["id"]
-        if data is not None:
-            quote = _observed(cfg, data)
+    global _rate_failures
+    started = time.monotonic()
+    slots = asyncio.Semaphore(MAX_WORKERS)
+    tasks = [asyncio.create_task(_fetch_one(cfg, slots)) for cfg in COMMODITIES_CONFIG]
+    try:
+        done, pending = await asyncio.wait(tasks, timeout=REFRESH_TIMEOUT)
+        results = []
+        for cfg, task in zip(COMMODITIES_CONFIG, tasks):
+            data = task.result() if task in done and not task.cancelled() else None
+            cid = cfg["id"]
             previous = _last_real.get(cid)
-            if previous and datetime.fromisoformat(quote.sourceTimestamp) < datetime.fromisoformat(previous.sourceTimestamp):
+            if data is not None:
+                quote = _observed(cfg, data)
+                if previous and datetime.fromisoformat(quote.sourceTimestamp) < datetime.fromisoformat(previous.sourceTimestamp):
+                    quote = previous.model_copy(update={"dataStatus": "stale", "isStale": True})
+                else:
+                    _last_real[cid] = quote
+            elif previous:
                 quote = previous.model_copy(update={"dataStatus": "stale", "isStale": True})
             else:
-                _last_real[cid] = quote
-        elif cid in _last_real:
-            quote = _last_real[cid].model_copy(update={"dataStatus": "stale", "isStale": True})
-        else:
-            quote = Commodity(**_identity(cfg), dataStatus="unavailable")
-        results.append(quote)
-    return results
+                quote = Commodity(**_identity(cfg), dataStatus="unavailable")
+            results.append(quote)
+        if all(c.dataStatus == "provider" for c in results) and not _blocked():
+            with _guard:
+                _rate_failures = 0
+        return results
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        with _guard:
+            _metrics["refreshes"] += 1
+            _metrics["lastRefreshSeconds"] = round(time.monotonic() - started, 3)
+            logger.info("Price refresh metrics: %s", _metrics)
+
+
+def provider_metrics():
+    with _guard:
+        return {**_metrics, "cooldownSeconds": max(0, round(_block_until - time.monotonic())),
+                "activeWorkers": sum(not f.done() for f in _pending.values())}
 
 
 def _stale() -> bool:
@@ -161,6 +280,7 @@ def cache_readiness() -> dict:
         status = "ready" if len(complete) == len(records) and counts["provider"] == len(records) else "degraded"
     return {
         "status": status,
+        "provider": {"name": "yahoo_finance", **provider_metrics()},
         "marketData": {
             "configured": len(records), **counts, "usableQuotes": len(complete),
             "refreshInProgress": refreshing,
