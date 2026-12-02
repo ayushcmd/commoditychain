@@ -437,3 +437,20 @@ button:disabled { cursor: not-allowed; }
 
 /* Local research report preview and downloads. */
 .report-page{max-width:1200px;margin:0 auto;width:100%;min-width:0;}.report-page h1{font-size:22px;font-weight:650;}.report-section{padding:16px;margin:14px 0;min-width:0;}.report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;}.report-actions button:disabled{opacity:.5;cursor:not-allowed;}.report-preview{display:block;width:100%;height:650px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;}@media(max-width:600px){.report-section{padding:10px;}.report-preview{height:520px;}.report-actions button{min-height:36px;}}
+
+/* Local dashboard personalization. */
+.dash-prefs{padding:14px 16px;margin-bottom:18px;min-width:0;}
+.dash-prefs summary{cursor:pointer;font-size:13px;color:var(--text-1);padding:8px 0;}
+.dash-pref-fields{border:0;padding:8px 0;margin:0;min-width:0;}
+.dash-pref-fields legend{font-size:12px;color:var(--text-2);padding:0;}
+.dash-favorites{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.dash-favorites button,.dash-star{border:1px solid var(--border-strong);border-radius:7px;background:var(--bg-elevated);color:var(--text-1);font:500 12px var(--font-ui);padding:7px 10px;cursor:pointer;}
+.dash-favorites button[aria-pressed="true"],.dash-star[aria-pressed="true"]{border-color:var(--orange-bright);color:var(--orange-bright);}
+.dash-display-options{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+.dash-display-options label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-1);}
+.dash-display-options input{accent-color:var(--orange-mid);}
+.dash-display-options select{background:var(--bg-elevated);color:var(--text-1);border:1px solid var(--border-strong);border-radius:7px;padding:6px;}
+.dash-card-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;}
+.dash-star{min-width:32px;min-height:32px;font-size:17px;padding:3px 6px;line-height:1;}
+.dash-prefs button:disabled,.dash-star:disabled{opacity:.5;cursor:not-allowed;}
+@media(max-width:600px){.dash-prefs{padding:10px;}.dash-favorites button,.dash-star{min-height:36px;}.dash-display-options{gap:10px;}}
