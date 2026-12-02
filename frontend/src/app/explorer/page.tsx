@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { Commodity } from "@/types";
-import { api } from "@/lib/api";
+import { useState, useMemo } from "react";
+import { normalizeHistory } from "@/lib/technicalIndicators";
+import { TechnicalHistory } from "@/components/charts/TechnicalHistory";
 import { formatPrice, formatPercent, formatChange, calcVolatility, VOLATILITY_COLORS, VOLATILITY_LABELS } from "@/lib/utils";
 import { Navbar } from "@/components/Navbar";
 import { valuePosition, validAmount } from "@/lib/portfolio";
@@ -10,36 +10,8 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { usePrices } from "@/hooks/usePrices";
 
 type Range = "1W" | "1M";
-const RANGES: Range[] = ["1W", "1M"];
-
-function MiniChart({ data, width, height }: { data: { timestamp: string; price: number }[]; positive?: boolean; width: number; height: number }) {
-  if (!data || data.length < 2 || !data.every(p => Number.isFinite(p.price))) return null;
-  const prices = data.map(p => p.price);
-  const min = Math.min(...prices), max = Math.max(...prices), range = max - min;
-  const pad = 8;
-  const w = width - pad * 2, h = height - pad * 2;
-  const pts = prices.map((p, i) => `${pad + (i / (prices.length - 1)) * w},${pad + (range === 0 ? h / 2 : h - ((p - min) / range) * h)}`);
-  const polyline = pts.join(" ");
-  const fill = `${pts.join(" ")} ${pad + w},${pad + h} ${pad},${pad + h}`;
-  // Color based on chart direction: last price vs first price
-  const chartPositive = prices[prices.length - 1] >= prices[0];
-  const color = prices[prices.length - 1] === prices[0] ? "#888888" : chartPositive ? "#22C55E" : "#EF4444";
-  return (
-    <svg width="100%" height="auto" viewBox={`0 0 ${width} ${height}`} style={{ display: "block" }}>
-      <defs>
-        <linearGradient id="efill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.18} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <polygon points={fill} fill="url(#efill)" />
-      <polyline points={polyline} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export default function ExplorerPage() {
-  const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
+  const { commodities, isConnected, lastUpdated, priceNotice, loading } = usePrices();
   const [selected, setSelected] = useState<string>("gold");
   const [range, setRange] = useState<Range>("1M");
   const { has, add, remove, get, storageError, loaded } = useWatchlist();
@@ -58,14 +30,7 @@ export default function ExplorerPage() {
   const pnlPct = valuation?.returnPct ?? null;
   const [positionError,setPositionError] = useState("");
 
-  const filteredHistory = () => {
-    if (!commodity) return [];
-    const days = range === "1W" ? 7 : 30;
-    const cutoff = Date.now() - days * 86400000;
-    return commodity.history.filter(p => Date.parse(p.timestamp) >= cutoff && Number.isFinite(p.price));
-  };
-
-  const hist = filteredHistory();
+  const history = useMemo(() => normalizeHistory(commodity?.history ?? []), [commodity?.history]);
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
@@ -168,44 +133,11 @@ export default function ExplorerPage() {
                 ))}
               </div>
 
-              {/* Chart card */}
-              <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.25rem", marginBottom: "1rem" }}>
-                {/* Range selector */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>Price History · available daily closes ({hist.length} observations)</div>
-                  <div style={{ display: "flex", gap: "2px", background: "var(--bg-elevated)", borderRadius: "8px", padding: "3px" }}>
-                    {RANGES.map(r => (
-                      <button key={r} onClick={() => setRange(r)} style={{ background: range === r ? "var(--orange-mid)" : "transparent", border: "none", borderRadius: "6px", padding: "4px 12px", fontSize: "11px", fontWeight: 500, color: range === r ? "#fff" : "var(--text-secondary)", cursor: "pointer", transition: "all 0.15s", fontFamily: "var(--font-ui)" }}>{r}</button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Chart */}
-                <div style={{ position: "relative", height: "240px", width: "100%" }}>
-                  {hist.length > 1 ? (
-                    <MiniChart data={hist} width={800} height={240} />
-                  ) : (
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--text-tertiary)", fontSize: "13px" }}>
-                      Not enough history data for this range
-                    </div>
-                  )}
-                </div>
-
-                {/* X-axis labels */}
-                {hist.length > 1 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px" }}>
-                    {[0, Math.floor(hist.length / 4), Math.floor(hist.length / 2), Math.floor((hist.length * 3) / 4), hist.length - 1].map(i => (
-                      <span key={i} style={{ fontFamily: "var(--font-mono)", fontSize: "10px", color: "var(--text-tertiary)" }}>
-                        {hist[i] ? new Date(hist[i].timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <TechnicalHistory key={selected} history={history} currency={commodity.currency} unit={commodity.unit} isStale={commodity.isStale} range={range} onRange={setRange} />
 
               {/* OHLC Table */}
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.25rem" }}>
-                <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "1rem" }}>Recent Price Data</div>
+                <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "1rem" }}>Recent daily provider bars</div>
                 <div className="table-scroll"><table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", fontFamily: "var(--font-mono)" }}>
                   <thead>
                     <tr>
@@ -215,17 +147,17 @@ export default function ExplorerPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {[...commodity.history].reverse().slice(0, 10).map((pt, i, arr) => {
-                      const prev = arr[i + 1];
+                    {[...history].reverse().slice(0, 10).map((pt, i) => {
+                      const prev = history[history.length - 2 - i];
                       const chg = prev ? pt.price - prev.price : 0;
-                      const chgPct = prev ? (chg / prev.price) * 100 : 0;
+                      const chgPct = prev && prev.price > 0 ? (chg / prev.price) * 100 : null;
                       const pos = chg >= 0;
                       return (
                         <tr key={pt.timestamp} style={{ borderBottom: "0.5px solid var(--border)" }}>
                           <td style={{ padding: "7px 10px", color: "var(--text-secondary)" }}>{new Date(pt.timestamp).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" })}</td>
                           <td style={{ padding: "7px 10px", color: "var(--text-primary)", fontWeight: 500 }}>{formatPrice(pt.price, commodity.currency)}</td>
                           <td style={{ padding: "7px 10px", color: pos ? "var(--up)" : "var(--down)" }}>{prev ? formatChange(chg, commodity.currency) : "—"}</td>
-                          <td style={{ padding: "7px 10px", color: pos ? "var(--up)" : "var(--down)" }}>{prev ? `${chgPct >= 0 ? "+" : ""}${chgPct.toFixed(2)}%` : "—"}</td>
+                          <td style={{ padding: "7px 10px", color: pos ? "var(--up)" : "var(--down)" }}>{chgPct !== null ? `${chgPct >= 0 ? "+" : ""}${chgPct.toFixed(2)}%` : "—"}</td>
                         </tr>
                       );
                     })}
@@ -234,7 +166,7 @@ export default function ExplorerPage() {
               </div>
             </>
           ) : (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "400px", color: "var(--text-tertiary)" }}>Loading...</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "400px", color: "var(--text-tertiary)" }}>{loading ? "Loading..." : "Selected commodity quote unavailable."}</div>
           )}
         </div>
       </main>
