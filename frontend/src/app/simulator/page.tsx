@@ -13,6 +13,7 @@ interface MetricResult {
 interface SimResult {
   commodity_id: string; base_price: number; shock_price: number;
   price_change: number; price_change_pct: number; metrics: MetricResult[];
+  model_version: string; baseline_period: string; assumptions: string;
 }
 
 const SIM_COMMODITIES = ["crude-wti", "crude-brent", "natural-gas", "gold"];
@@ -51,13 +52,13 @@ export default function SimulatorPage() {
   // Init shock price when commodity loads
   useEffect(() => {
     if (commodity && shockPrice === null) {
-      setShockPrice(Math.round(commodity.price));
+      setShockPrice(commodity.price);
     }
   }, [commodity]);
 
   // Reset shock price on commodity switch
   useEffect(() => {
-    if (commodity) setShockPrice(Math.round(commodity.price));
+    if (commodity) setShockPrice(commodity.price);
   }, [selectedId]);
 
   const runSim = useCallback(async (shock: number) => {
@@ -69,6 +70,7 @@ export default function SimulatorPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ commodity_id: selectedId, base_price: basePrice, shock_price: shock }),
       });
+      if (!res.ok) throw new Error("Simulation rejected");
       const data = await res.json();
       setResult(data);
     } catch (e) {
@@ -85,8 +87,8 @@ export default function SimulatorPage() {
     }
   }, [shockPrice, runSim]);
 
-  const sliderMin = Math.floor(basePrice * 0.5);
-  const sliderMax = Math.ceil(basePrice * 1.8);
+  const sliderMin = basePrice * 0.5;
+  const sliderMax = basePrice * 1.8;
   const priceChange = shockPrice !== null ? shockPrice - basePrice : 0;
   const priceChangePct = basePrice ? (priceChange / basePrice) * 100 : 0;
   const isIncrease = priceChange >= 0;
@@ -98,7 +100,7 @@ export default function SimulatorPage() {
       <main style={{ maxWidth: "960px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>Shock Simulator</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Drag the price slider — see projected impact on India macro metrics in real time</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Illustrative sensitivity model using approximate 2024 assumptions and uncalibrated coefficients; not a forecast.</p>
         </div>
 
         {/* Commodity selector */}
@@ -139,7 +141,7 @@ export default function SimulatorPage() {
 
           {/* Slider */}
           <div style={{ padding: "0 4px" }}>
-            <input type="range" disabled={!commodity} min={sliderMin} max={sliderMax} step={0.5}
+            <input type="range" disabled={!commodity} min={sliderMin} max={sliderMax} step="any"
               value={shockPrice ?? basePrice}
               onChange={e => setShockPrice(parseFloat(e.target.value))}
               style={{ width: "100%", accentColor: "var(--orange-mid)", height: "6px" }} />

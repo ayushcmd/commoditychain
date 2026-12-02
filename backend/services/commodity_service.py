@@ -20,7 +20,7 @@ COMMODITIES_CONFIG = [
     {"id": "gold",        "name": "Gold",          "ticker": "GC=F",  "yf_symbol": "GC=F",  "unit": "per troy oz", "category": "metals",  "currency": "USD"},
     {"id": "silver",      "name": "Silver",        "ticker": "SI=F",  "yf_symbol": "SI=F",  "unit": "per troy oz", "category": "metals",  "currency": "USD"},
     {"id": "copper",      "name": "Copper",        "ticker": "HG=F",  "yf_symbol": "HG=F",  "unit": "per lb",      "category": "metals",  "currency": "USD"},
-    {"id": "aluminium",   "name": "Aluminium",     "ticker": "ALI=F", "yf_symbol": "ALI=F", "unit": "per lb",      "category": "metals",  "currency": "USD"},
+    {"id": "aluminium",   "name": "Aluminium",     "ticker": "ALI=F", "yf_symbol": "ALI=F", "unit": "per metric tonne",      "category": "metals",  "currency": "USD"},
     {"id": "platinum",    "name": "Platinum",      "ticker": "PL=F",  "yf_symbol": "PL=F",  "unit": "per troy oz", "category": "metals",  "currency": "USD"},
 ]
 

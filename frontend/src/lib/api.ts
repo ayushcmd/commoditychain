@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "@/lib/constants";
-import { CommodityQuote, NewsArticle, NewsFeed, FxRates } from "@/types";
+import { CommodityQuote, NewsArticle, NewsFeed, FxFeed } from "@/types";
 
 const BASE = API_BASE_URL;
 
@@ -53,5 +53,14 @@ export const api = {
   getTicker:      ()            => get<Pick<CommodityQuote, "id" | "name" | "price" | "changePercent" | "currency" | "source" | "sourceTimestamp" | "fetchedAt" | "dataStatus" | "isStale" | "isSimulated">[]>("/api/ticker"),
   getNews:        async (commodity = "all", signal?: AbortSignal) =>
     parseNewsFeed(await get<unknown>(`/api/news?commodity=${encodeURIComponent(commodity)}&limit=12`, signal), commodity),
-  getRates:       ()            => get<FxRates>("/api/rates"),
+  getRates:       async (signal?: AbortSignal) => {
+    const data = await get<FxFeed>("/api/rates", signal);
+    if (!data || !["provider", "stale", "unavailable"].includes(data.status) ||
+      !data.rates || data.isFallback !== false ||
+      (data.status !== "unavailable" && (data.source !== "exchangerate-api" ||
+        !data.observedAt || !Number.isFinite(Date.parse(data.observedAt)))) ||
+      Object.values(data.rates).some(v => typeof v !== "number" || !Number.isFinite(v) || v <= 0))
+      throw new Error("Invalid FX provenance");
+    return data;
+  },
 };

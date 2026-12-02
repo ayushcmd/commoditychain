@@ -19,6 +19,8 @@ interface MacroData {
   crude_source_timestamp: string | null;
   macro: Record<string, number>;
   price_breakdown: Record<string, number>;
+  metric_metadata?: Record<string, { source: string; dataPeriod: string; url: string }>;
+  price_breakdown_note?: string;
 }
 
 const MACRO_LABELS: Record<string, { label: string; unit: string; prefix?: string }> = {
@@ -69,9 +71,10 @@ export default function IndiaPage() {
       <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem" }}>
         <div style={{ marginBottom: "1.5rem" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--text-primary)", marginBottom: "4px" }}>India Price Layer</h1>
-          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>How global crude oil translates to Indian pump prices and macroeconomic indicators</p>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Published macro statistics and illustrative fuel scenarios (not actual pump prices)</p>
         </div>
 
+        <p role="note" style={{ marginBottom: "12px", color: "var(--text-secondary)", fontSize: "12px" }}>City fuel scenarios and tax breakdown use unverified historical assumptions. They are not current retail observations. Published macro metrics have their own dates.</p>
         {/* Crude → India impact banner */}
         {indiaData && (
           <div style={{ background: isUp ? "var(--down-dim)" : "var(--up-dim)", border: `0.5px solid ${isUp ? "rgba(239,68,68,0.25)" : "rgba(34,197,94,0.25)"}`, borderRadius: "12px", padding: "1rem 1.25rem", marginBottom: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
@@ -178,7 +181,7 @@ export default function IndiaPage() {
             {/* Macro indicators */}
             {macroData && (
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem" }}>
-                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro (modeled estimates; {macroData.crude_source === "reference_assumption" ? "reference assumption" : macroData.crude_data_status + " crude quote"})</div>
+                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro — dated published statistics</div>
                 {Object.entries(macroData.macro)
                   .filter(([k]) => MACRO_LABELS[k])
                   .map(([key, val]) => {

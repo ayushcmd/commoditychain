@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { FxRates, UNIT_CONVERSIONS } from "@/types";
+import { FxFeed, FxRates, UNIT_CONVERSIONS } from "@/types";
 import { api } from "@/lib/api";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
@@ -18,6 +18,9 @@ export default function ConverterPage() {
   const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [rates, setRates] = useState<FxRates>({});
   const [loadingRates, setLoadingRates] = useState(true);
+  const [fxFeed, setFxFeed] = useState<FxFeed | null>(null);
+  const [fxError, setFxError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   // Currency converter state
   const [ccFrom, setCcFrom] = useState("USD");
@@ -36,35 +39,45 @@ export default function ConverterPage() {
   const [vcCurrency,  setVcCurrency]  = useState("INR");
 
   useEffect(() => {
-    api.getRates().then(r => { setRates(r); setLoadingRates(false); }).catch(() => setLoadingRates(false));
-  }, []);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let active = true;
+    setLoadingRates(true); setFxError(false);
+    api.getRates(controller.signal).then(r => { if (active) { setRates(r.rates); setFxFeed(r); } })
+      .catch(() => { if (active) { setFxError(true); setRates({}); setFxFeed(null); } })
+      .finally(() => { clearTimeout(timer); if (active) setLoadingRates(false); });
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [retry]);
 
   // Currency conversion
   const ccResult = () => {
     if (!rates[ccFrom] || !rates[ccTo]) return null;
-    const usd = parseFloat(ccAmt) / rates[ccFrom];
+    if (!ccAmt.trim() || !Number.isFinite(Number(ccAmt)) || Number(ccAmt) < 0) return null;
+    const usd = Number(ccAmt) / rates[ccFrom];
     return usd * rates[ccTo];
   };
 
   // Unit conversion
   const commodity = commodities.find(c => c.id === ucCommodity);
-  const ucCategory = commodity?.category === "energy" ? "energy" : "metals";
-  const ucUnits = UNIT_CONVERSIONS[ucCategory] || UNIT_CONVERSIONS.metals;
+  const ucCategory = ucCommodity === "natural-gas" ? "gas" : ucCommodity.startsWith("crude-") ? "oil" :
+    ["copper", "aluminium"].includes(ucCommodity) ? "mass" : "precious";
+  const ucUnits = UNIT_CONVERSIONS[ucCategory];
   const ucResult = () => {
     const amt = parseFloat(ucAmt);
-    if (isNaN(amt)) return null;
+    if (!Number.isFinite(amt) || amt < 0) return null;
     const fromConv = ucUnits[ucFromUnit];
     const toConv   = ucUnits[ucToUnit];
     if (!fromConv || !toConv) return null;
-    const inBase = amt * fromConv.fromBase;
-    return inBase / toConv.fromBase;
+    const inBase = amt * fromConv.toBase;
+    return inBase / toConv.toBase;
   };
 
   // Commodity value in currency
   const vcCom = commodities.find(c => c.id === vcCommodity);
   const vcResult = () => {
     if (!vcCom || !rates[vcCurrency]) return null;
-    const usdValue = parseFloat(vcAmt) * vcCom.price;
+    if (!vcAmt.trim() || !Number.isFinite(Number(vcAmt)) || Number(vcAmt) < 0) return null;
+    const usdValue = Number(vcAmt) * vcCom.price;
     return usdValue * rates[vcCurrency];
   };
 
@@ -135,7 +148,7 @@ export default function ConverterPage() {
                 </div>
               )}
             </div>
-            <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginTop: "8px" }}>Rates via open.er-api.com · Updated hourly</div>
+            <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginTop: "8px" }}><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Rates by ExchangeRate-API</a> · {fxError || !fxFeed || fxFeed.status === "unavailable" ? "Unavailable" : `${fxFeed.status === "stale" ? "Stale · " : ""}Observed ${new Date(fxFeed.observedAt!).toLocaleString("en-IN")}`} <button onClick={() => setRetry(v => v + 1)} disabled={loadingRates}>Retry</button></div>
           </div>
 
           {/* Unit converter */}
@@ -184,7 +197,7 @@ export default function ConverterPage() {
                 </select>
               </div>
               <div>
-                <div style={labelStyle}>QUANTITY</div>
+                <div style={labelStyle}>QUANTITY ({vcCom?.unit ?? "quote unit"})</div>
                 <input type="number" value={vcAmt} onChange={e => setVcAmt(e.target.value)} style={inputStyle} />
               </div>
               <div>

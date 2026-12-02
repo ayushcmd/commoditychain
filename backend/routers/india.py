@@ -1,6 +1,6 @@
 """
 India price layer — city-wise petrol/diesel prices + macro data.
-Data sourced from public government sources and estimated from crude oil price.
+Published statistics and explicitly labeled illustrative legacy assumptions.
 """
 import os
 import logging
@@ -52,6 +52,13 @@ PRICE_BREAKDOWN = {
     "total":             94.72,
 }
 
+# Dated official releases, manually maintained; never shifted by commodity quotes.
+PUBLISHED_MACRO = {
+    "gdp_growth_pct": {"value": 7.9, "dataPeriod": "Jul-Sep 2026", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3"},
+    "cpi_inflation_pct": {"value": 6.09, "dataPeriod": "Oct 2026 (provisional)", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3"},
+    "wpi_inflation_pct": {"value": 12.29, "dataPeriod": "Oct 2026", "source": "Ministry of Commerce and Industry", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336762&lang=1&reg=3"},
+}
+
 CRUDE_REFERENCE_PRICE = 82.5  # USD/barrel reference for base prices
 PASS_THROUGH_RATE     = 0.35  # INR change per $1 crude change (partial pass-through due to taxes)
 
@@ -73,7 +80,10 @@ async def india_prices():
             **c,
             "petrol": round(c["petrol_base"] + adjustment, 2),
             "diesel": round(c["diesel_base"] + adjustment * 0.85, 2),
-            "last_updated": datetime.now(timezone.utc).isoformat(),
+            "modelled": True,
+            "source": "Legacy illustrative baseline (unverified)",
+            "dataPeriod": "Unknown; legacy assumptions",
+            "calculatedAt": datetime.now(timezone.utc).isoformat(),
         })
 
     return {
@@ -85,7 +95,7 @@ async def india_prices():
         "crude_deviation": round(deviation, 2),
         "adjustment_inr":  round(adjustment, 2),
         "cities":          cities,
-        "note":            "Prices are indicative. Actual prices depend on state taxes and government policy.",
+        "note": "Illustrative pump-price scenarios using unverified legacy city baselines and an uncalibrated pass-through coefficient. Not current retail prices.",
     }
 
 
@@ -98,20 +108,19 @@ async def india_macro():
     crude_status = crude.dataStatus if crude and crude.price is not None else "unavailable"
     deviation   = crude_price - CRUDE_REFERENCE_PRICE
 
-    # Adjust macro for current crude
-    adjusted = {
-        **INDIA_MACRO,
-        "inr_usd":              round(INDIA_MACRO["inr_usd"] + deviation * 0.045, 2),
-        "cpi_inflation_pct":    round(INDIA_MACRO["cpi_inflation_pct"] + deviation * 0.018, 2),
-        "trade_deficit_usd_bn": round(INDIA_MACRO["trade_deficit_usd_bn"] + deviation * 0.38, 2),
-        "crude_price_usd":      round(crude_price, 2),
-    }
+    # Keep observed statistics separate from scenario inputs. Do not turn
+    # a new crude quote into a newly observed CPI, FX or trade statistic.
+    adjusted = {key: item["value"] for key, item in PUBLISHED_MACRO.items()}
+    metadata = {key: {**item, "modelled": False, "fetchedAt": None}
+                for key, item in PUBLISHED_MACRO.items()}
 
     return {
         "crude_source": crude_source,
         "crude_data_status": crude_status,
         "crude_source_timestamp": crude.sourceTimestamp if crude else None,
         "macro": adjusted,
+        "metric_metadata": metadata,
         "price_breakdown": PRICE_BREAKDOWN,
-        "as_of": datetime.now(timezone.utc).isoformat(),
+        "price_breakdown_note": "Illustrative historical tax breakdown, source/date unverified; not current taxes.",
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
     }
