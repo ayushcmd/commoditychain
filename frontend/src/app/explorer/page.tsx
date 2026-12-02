@@ -5,6 +5,7 @@ import { Commodity } from "@/types";
 import { api } from "@/lib/api";
 import { formatPrice, formatPercent, formatChange, calcVolatility, VOLATILITY_COLORS, VOLATILITY_LABELS } from "@/lib/utils";
 import { Navbar } from "@/components/Navbar";
+import { valuePosition, validAmount } from "@/lib/portfolio";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { usePrices } from "@/hooks/usePrices";
 
@@ -41,7 +42,7 @@ export default function ExplorerPage() {
   const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [selected, setSelected] = useState<string>("gold");
   const [range, setRange] = useState<Range>("1M");
-  const { has, add, remove, get } = useWatchlist();
+  const { has, add, remove, get, storageError, loaded } = useWatchlist();
   const [buyPrice, setBuyPrice] = useState("");
   const [buyQty, setBuyQty] = useState("1");
   const [showWatchlistForm, setShowWatchlistForm] = useState(false);
@@ -52,12 +53,10 @@ export default function ExplorerPage() {
   const inWatchlist = has(selected);
   const watchlistEntry = get(selected);
 
-  const pnl = watchlistEntry && commodity
-    ? (commodity.price - watchlistEntry.buyPrice) * watchlistEntry.quantity
-    : null;
-  const pnlPct = watchlistEntry && commodity
-    ? ((commodity.price - watchlistEntry.buyPrice) / watchlistEntry.buyPrice) * 100
-    : null;
+  const valuation = watchlistEntry ? valuePosition(watchlistEntry, commodity) : null;
+  const pnl = valuation?.pnl ?? null;
+  const pnlPct = valuation?.returnPct ?? null;
+  const [positionError,setPositionError] = useState("");
 
   const filteredHistory = () => {
     if (!commodity) return [];
@@ -82,7 +81,7 @@ export default function ExplorerPage() {
               const isActive = c.id === selected;
               const pos = c.changePercent >= 0;
               return (
-                <button key={c.id} onClick={() => setSelected(c.id)}
+                <button key={c.id} onClick={() => { setSelected(c.id); setShowWatchlistForm(false); setPositionError(""); }}
                   style={{ background: isActive ? "var(--surface-orange)" : "var(--bg-card)", border: isActive ? "0.5px solid var(--orange-border)" : "0.5px solid var(--border)", borderRadius: "9px", padding: "10px 12px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", transition: "all 0.15s", textAlign: "left" }}>
                   <div>
                     <div style={{ fontSize: "12px", fontWeight: 500, color: isActive ? "var(--orange-bright)" : "var(--text-primary)" }}>{c.name}</div>
@@ -120,10 +119,11 @@ export default function ExplorerPage() {
                 {/* Watchlist button */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" }}>
                   {inWatchlist ? (
-                    <div style={{ display: "flex", gap: "8px" }}>
+                    <div className="wrap-row" style={{ display: "flex", gap: "8px" }}>
+                      {valuation?.status === "unit_review" && <p style={{fontSize:12,color:"var(--orange-bright)"}}>Confirm position units in Watchlist.</p>}
                       {pnl !== null && (
                         <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "9px", padding: "8px 14px", textAlign: "right" }}>
-                          <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.06em" }}>UNREALISED PnL</div>
+                          <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.06em" }}>{valuation?.status === "last_known" ? "LAST-KNOWN PnL" : "UNREALISED PnL"}</div>
                           <div style={{ fontFamily: "var(--font-mono)", fontSize: "15px", fontWeight: 600, color: pnl >= 0 ? "var(--up)" : "var(--down)" }}>{pnl >= 0 ? "+" : ""}{formatPrice(pnl, commodity.currency)} ({pnlPct?.toFixed(2)}%)</div>
                         </div>
                       )}
@@ -131,24 +131,25 @@ export default function ExplorerPage() {
                     </div>
                   ) : (
                     <>
-                      <button onClick={() => setShowWatchlistForm(v => !v)} style={{ background: "var(--orange-mid)", border: "none", borderRadius: "9px", padding: "8px 16px", fontSize: "12px", fontWeight: 500, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>
+                      <button disabled={!loaded} onClick={() => { setBuyPrice(String(commodity.price)); setBuyQty("1"); setPositionError(""); setShowWatchlistForm(v => !v); }} style={{ background: "var(--orange-mid)", border: "none", borderRadius: "9px", padding: "8px 16px", fontSize: "12px", fontWeight: 500, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>
                         {showWatchlistForm ? "Cancel" : "Add to watchlist"}
                       </button>
                       {showWatchlistForm && (
                         <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "10px", padding: "12px", display: "flex", gap: "8px", alignItems: "flex-end" }}>
                           <div>
-                            <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginBottom: "4px" }}>BUY PRICE</div>
-                            <input type="number" value={buyPrice} onChange={e => setBuyPrice(e.target.value)} placeholder={String(commodity.price)} style={{ width: "110px", background: "var(--bg-elevated)", border: "0.5px solid var(--border-strong)", borderRadius: "7px", padding: "6px 10px", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "12px" }} />
+                            <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginBottom: "4px" }}>BUY PRICE (USD {commodity.unit})</div>
+                            <input aria-label="Entry price in USD" type="number" min={0.00000001} max={1000000000} step="any" value={buyPrice} onChange={e => setBuyPrice(e.target.value)} placeholder={String(commodity.price)} style={{ width: "110px", background: "var(--bg-elevated)", border: "0.5px solid var(--border-strong)", borderRadius: "7px", padding: "6px 10px", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "12px" }} />
                           </div>
                           <div>
                             <div style={{ fontSize: "10px", color: "var(--text-tertiary)", marginBottom: "4px" }}>QTY</div>
-                            <input type="number" value={buyQty} onChange={e => setBuyQty(e.target.value)} style={{ width: "70px", background: "var(--bg-elevated)", border: "0.5px solid var(--border-strong)", borderRadius: "7px", padding: "6px 10px", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "12px" }} />
+                            <input aria-label="Quantity in quoted units" type="number" min={0.00000001} max={1000000000} step="any" value={buyQty} onChange={e => setBuyQty(e.target.value)} style={{ width: "70px", background: "var(--bg-elevated)", border: "0.5px solid var(--border-strong)", borderRadius: "7px", padding: "6px 10px", color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: "12px" }} />
                           </div>
-                          <button onClick={() => { add(selected, parseFloat(buyPrice) || commodity.price, parseFloat(buyQty) || 1); setShowWatchlistForm(false); }} style={{ background: "var(--orange-mid)", border: "none", borderRadius: "7px", padding: "7px 14px", fontSize: "12px", fontWeight: 500, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>Save</button>
+                          <button onClick={() => { const p=Number(buyPrice), q=Number(buyQty); if (!validAmount(p)||!validAmount(q)) { setPositionError("Enter positive finite price and quantity within the allowed range."); return; } if (add(selected,p,q)) { setPositionError(""); setShowWatchlistForm(false); } else setPositionError("Could not save this position."); }} style={{ background: "var(--orange-mid)", border: "none", borderRadius: "7px", padding: "7px 14px", fontSize: "12px", fontWeight: 500, color: "#fff", cursor: "pointer", fontFamily: "var(--font-ui)" }}>Save</button>
                         </div>
                       )}
                     </>
                   )}
+                  {(positionError || storageError) && <p role="alert" style={{fontSize:12,color:"var(--down)"}}>{positionError || "Local storage unavailable; position changes may not be saved."}</p>}
                 </div>
               </div>
 
