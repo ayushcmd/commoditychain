@@ -54,9 +54,9 @@ PRICE_BREAKDOWN = {
 
 # Dated official releases, manually maintained; never shifted by commodity quotes.
 PUBLISHED_MACRO = {
-    "gdp_growth_pct": {"value": 7.9, "dataPeriod": "Jul-Sep 2026", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3"},
-    "cpi_inflation_pct": {"value": 6.09, "dataPeriod": "Oct 2026 (provisional)", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3"},
-    "wpi_inflation_pct": {"value": 12.29, "dataPeriod": "Oct 2026", "source": "Ministry of Commerce and Industry", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336762&lang=1&reg=3"},
+    "gdp_growth_pct": {"value": 7.9, "dataPeriod": "Jul-Sep 2026", "releaseDate": "2026-11-30", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2343758&lang=1&reg=3"},
+    "cpi_inflation_pct": {"value": 6.09, "dataPeriod": "Oct 2026 (provisional)", "releaseDate": "2026-11-12", "source": "MoSPI", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2335416&lang=1&reg=3"},
+    "wpi_inflation_pct": {"value": 12.29, "dataPeriod": "Oct 2026", "releaseDate": "2026-11-16", "source": "Ministry of Commerce and Industry", "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2336762&lang=1&reg=3"},
 }
 
 CRUDE_REFERENCE_PRICE = 82.5  # USD/barrel reference for base prices

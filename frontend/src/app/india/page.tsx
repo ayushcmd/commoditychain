@@ -49,7 +49,7 @@ export default function IndiaPage() {
       fetch(`${BASE}/api/india/macro`).then(r => r.json()),
     ]).then(([prices, macro]) => {
       setIndiaData(prices?.cities ? prices : null);
-      setMacroData(macro);
+      setMacroData(macro?.metric_metadata ? macro : null);
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);
@@ -181,17 +181,17 @@ export default function IndiaPage() {
             {/* Macro indicators */}
             {macroData && (
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem" }}>
-                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro — dated published statistics</div>
+                <div style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "10px" }}>India Macro — dated published statistics (not live)</div>
                 {Object.entries(macroData.macro)
                   .filter(([k]) => MACRO_LABELS[k])
                   .map(([key, val]) => {
                     const cfg = MACRO_LABELS[key];
                     return (
                       <div key={key} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "0.5px solid var(--border)" }}>
-                        <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>{cfg.label}</div>
+                        <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>{cfg.label}<div style={{ fontSize: "10px" }}>{macroData.metric_metadata?.[key]?.dataPeriod} · <a href={macroData.metric_metadata?.[key]?.url} target="_blank" rel="noreferrer">{macroData.metric_metadata?.[key]?.source}</a></div></div>
                         <div>
                           <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: 500, color: "var(--text-primary)" }}>
-                            {cfg.prefix ?? ""}{(val as number).toFixed(1)}
+                            {cfg.prefix ?? ""}{(val as number).toFixed(2)}
                           </span>
                           <span style={{ fontSize: "10px", color: "var(--text-tertiary)", marginLeft: "4px" }}>{cfg.unit}</span>
                         </div>

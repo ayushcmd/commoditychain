@@ -4,7 +4,7 @@ Uses illustrative coefficients; no documented statistical calibration.
 All coefficients = unit change in macro metric per $1 change in commodity price.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from typing import Literal
 
@@ -135,6 +135,8 @@ async def simulate(req: SimulatorRequest):
     for key, baseline in BASELINES.items():
         coeff = coeffs.get(key, 0.0)
         shocked = baseline + coeff * delta_price
+        if key in ("india_retail_petrol_inr", "india_retail_diesel_inr", "inr_usd_rate") and shocked <= 0:
+            raise HTTPException(422, "Scenario exceeds illustrative model range")
         delta = shocked - baseline
         delta_pct = (delta / baseline * 100) if baseline else 0
 

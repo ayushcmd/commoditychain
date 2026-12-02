@@ -45,6 +45,7 @@ export default function SimulatorPage() {
   const [shockPrice, setShockPrice] = useState<number | null>(null);
   const [result, setResult] = useState<SimResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [simError, setSimError] = useState<string | null>(null);
 
   const commodity = commodities.find(c => c.id === selectedId);
   const basePrice = commodity?.price ?? 0;
@@ -64,6 +65,7 @@ export default function SimulatorPage() {
   const runSim = useCallback(async (shock: number) => {
     if (!commodity) return;
     setLoading(true);
+    setSimError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/simulate`, {
         method: "POST",
@@ -74,7 +76,8 @@ export default function SimulatorPage() {
       const data = await res.json();
       setResult(data);
     } catch (e) {
-      console.error(e);
+      setResult(null);
+      setSimError("Scenario unavailable or outside supported range. Try a smaller price change.");
     } finally {
       setLoading(false);
     }
@@ -103,6 +106,7 @@ export default function SimulatorPage() {
           <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Illustrative sensitivity model using approximate 2024 assumptions and uncalibrated coefficients; not a forecast.</p>
         </div>
 
+        {simError && <p role="alert" style={{ color: "var(--down)", marginBottom: "12px" }}>{simError}</p>}
         {/* Commodity selector */}
         <div style={{ display: "flex", gap: "8px", marginBottom: "1.5rem", flexWrap: "wrap" }}>
           {SIM_COMMODITIES.map(id => {
