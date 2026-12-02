@@ -34,7 +34,7 @@ async def _warm_cache():
     from services.commodity_service import get_all_prices
     try:
         data = await get_all_prices()
-        logger.info("Initial price snapshot: %d records", len(data))
+        logger.info("Initial price snapshot: %d records, %d observed prices", len(data), sum(c.price is not None for c in data))
     except Exception as exc:
         logger.warning("Cache warm failed: %s", type(exc).__name__)
 
@@ -75,6 +75,7 @@ for r in [
     app.include_router(r)
 
 
+@app.head("/", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 async def root():
     return {"service": "CommodityChain API", "version": "4.0.0", "docs": "/docs"}
