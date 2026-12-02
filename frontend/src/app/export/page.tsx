@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { API_BASE_URL } from "@/lib/constants";
 import { requestExport } from "@/lib/http";
 import { useState, useRef, useEffect } from "react";
@@ -59,6 +60,7 @@ export default function ExportPage() {
           <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Download 30-day price history for any commodity as CSV or JSON</p>
         </div>
 
+        <p className="heat-note">For formatted historical analysis and optional portfolio reports, <Link href="/reports" className="portfolio-link">open Research Reports</Link>.</p>
         {error && <p role="alert" style={{ color: "var(--down)" }}>{error}</p>}
         {downloading && <p role="status">Preparing {downloading}…</p>}
         {/* Export all */}
