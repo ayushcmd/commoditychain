@@ -170,7 +170,7 @@ export default function SimulatorPage() {
             <div style={{ fontSize: "12px", color: "var(--text-tertiary)", marginBottom: "10px", fontFamily: "var(--font-mono)" }}>
               India macro impact — {isIncrease ? "price increase" : "price drop"} scenario
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "10px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: "10px" }}>
               {result.metrics.map(m => {
                 const worse = m.delta > 0; // for all our metrics, increase = worse
                 return (

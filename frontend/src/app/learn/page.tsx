@@ -162,7 +162,7 @@ export default function LearnPage() {
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
       <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Learn" />
 
-      <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: selected ? "300px 1fr" : "1fr", gap: "20px" }}>
+      <main className="learn-columns" style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: selected ? "300px minmax(0,1fr)" : "minmax(0,1fr)", gap: "20px" }}>
 
         {/* Article list */}
         <div>

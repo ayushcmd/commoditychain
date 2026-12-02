@@ -63,7 +63,7 @@ export default function ExportPage() {
         {downloading && <p role="status">Preparing {downloading}…</p>}
         {/* Export all */}
         <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.25rem", marginBottom: "1rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="wrap-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
               <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "3px" }}>All Commodities Snapshot</div>
               <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Current prices for all {commodities.length} commodities in one file</div>

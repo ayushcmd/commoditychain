@@ -49,7 +49,7 @@ export default function WatchlistPage() {
             {(entries as any[]).map(e => {
               const pos = e.pnl >= 0;
               return (
-                <div key={e.commodityId} style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem 1.25rem", display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr auto", alignItems: "center", gap: "16px" }}>
+                <div key={e.commodityId} className="watchlist-entry" style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem 1.25rem", display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr auto", alignItems: "center", gap: "16px" }}>
                   <div>
                     <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>{e.com.name}</div>
                     <div style={{ fontSize: "11px", color: "var(--text-tertiary)", fontFamily: "var(--font-mono)", marginTop: "2px" }}>Added {new Date(e.addedAt).toLocaleDateString("en-IN")}</div>

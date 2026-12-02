@@ -114,7 +114,7 @@ export default function ConverterPage() {
           <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Currency, unit, and commodity value conversion</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+        <div className="responsive-two" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: "16px" }}>
 
           {/* Currency converter */}
           <div style={cardStyle}>
@@ -189,7 +189,7 @@ export default function ConverterPage() {
           {/* Commodity value converter — full width */}
           <div style={{ ...cardStyle, gridColumn: "1 / -1" }}>
             <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "1.25rem" }}>Commodity Value</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "12px", alignItems: "end" }}>
+            <div className="converter-value" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "12px", alignItems: "end" }}>
               <div>
                 <div style={labelStyle}>COMMODITY</div>
                 <select value={vcCommodity} onChange={e => setVcCommodity(e.target.value)} style={selectStyle}>

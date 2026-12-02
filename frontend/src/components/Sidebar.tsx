@@ -1,47 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { NAV_GROUPS, isActiveRoute } from "@/lib/navigation";
 import { useTheme } from "@/hooks/useTheme";
 
-const NAV = [
-  {
-    group: "Markets",
-    items: [
-      { label: "Dashboard",   href: "/",            icon: <DashIcon /> },
-      { label: "Explorer",    href: "/explorer",    icon: <ExplorerIcon /> },
-      { label: "Map",         href: "/map",         icon: <MapIcon /> },
-      { label: "Correlation", href: "/correlation", icon: <CorrIcon /> },
-    ],
-  },
-  {
-    group: "Tools",
-    items: [
-      { label: "Converter",  href: "/converter",  icon: <ConvIcon /> },
-      { label: "Watchlist",  href: "/watchlist",  icon: <WatchIcon /> },
-      { label: "Alerts",     href: "/alerts",     icon: <AlertIcon /> },
-      { label: "Export",     href: "/export",     icon: <ExportIcon /> },
-    ],
-  },
-  {
-    group: "Intelligence",
-    items: [
-      { label: "News",      href: "/news",      icon: <NewsIcon /> },
-      { label: "Learn",     href: "/learn",     icon: <LearnIcon /> },
-      { label: "Analyst",   href: "/analyst",   icon: <AIIcon /> },
-      { label: "Simulator", href: "/simulator", icon: <SimIcon /> },
-      { label: "India",     href: "/india",     icon: <IndiaIcon /> },
-    ],
-  },
-];
-
-function isActive(href: string, pathname: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
-}
+const ICONS: Record<string, React.ReactNode> = {
+  "/": <DashIcon />, "/explorer": <ExplorerIcon />, "/map": <MapIcon />, "/correlation": <CorrIcon />,
+  "/converter": <ConvIcon />, "/watchlist": <WatchIcon />, "/alerts": <AlertIcon />, "/export": <ExportIcon />,
+  "/news": <NewsIcon />, "/learn": <LearnIcon />, "/analyst": <AIIcon />, "/simulator": <SimIcon />, "/india": <IndiaIcon />,
+};
+const NAV = NAV_GROUPS.map(g => ({ group: g.label, items: g.items.map(i => ({ ...i, icon: ICONS[i.href] })) }));
 
 export function Sidebar() {
   const pathname = usePathname() ?? "/";
-  const router   = useRouter();
   const { theme, toggle } = useTheme();
 
   return (
@@ -58,24 +31,25 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, overflowY: "auto", padding: "12px 8px" }}>
+      <nav aria-label="Main navigation" style={{ flex: 1, overflowY: "auto", padding: "12px 8px" }}>
         {NAV.map((group) => (
           <div key={group.group} style={{ marginBottom: "20px" }}>
             <div style={{ fontSize: "9px", fontWeight: 600, color: "var(--text-3)", letterSpacing: "0.1em", padding: "0 10px 6px", textTransform: "uppercase" }}>
               {group.group}
             </div>
             {group.items.map((item) => {
-              const active = isActive(item.href, pathname);
+              const active = isActiveRoute(item.href, pathname);
               return (
-                <button
+                <Link
                   key={item.href}
-                  onClick={() => router.push(item.href)}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
                   style={{
                     width: "100%", display: "flex", alignItems: "center", gap: "10px",
                     padding: "8px 10px", borderRadius: "9px", border: "none",
                     background: active ? "var(--orange-glow)" : "transparent",
                     cursor: "pointer", transition: "all 0.15s",
-                    marginBottom: "1px", fontFamily: "var(--font-ui)",
+                    marginBottom: "1px", fontFamily: "var(--font-ui)", textDecoration: "none",
                   }}
                   onMouseEnter={e => { if (!active) e.currentTarget.style.background = "var(--bg-elevated)"; }}
                   onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}
@@ -89,7 +63,7 @@ export function Sidebar() {
                   {active && (
                     <div style={{ width: "4px", height: "4px", borderRadius: "50%", background: "var(--orange-mid)", marginLeft: "auto" }} />
                   )}
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -98,7 +72,7 @@ export function Sidebar() {
 
       {/* Footer */}
       <div style={{ padding: "12px 8px", borderTop: "0.5px solid var(--border)", flexShrink: 0 }}>
-        <button onClick={toggle}
+        <button type="button" onClick={toggle}
           style={{ width: "100%", display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "9px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "var(--font-ui)", transition: "background 0.15s" }}
           onMouseEnter={e => e.currentTarget.style.background = "var(--bg-elevated)"}
           onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
