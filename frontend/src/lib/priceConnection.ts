@@ -13,6 +13,7 @@ export const INITIAL_PRICE_SNAPSHOT: PriceSnapshot = {
 
 type Timer = ReturnType<typeof setTimeout>;
 interface Options {
+  storage?: () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
   socket: () => WebSocket;
   fetch: (signal: AbortSignal) => Promise<unknown>;
   pollMs: number;
@@ -42,7 +43,7 @@ export function parsePriceSnapshot(value: unknown, now = Date.now()): CommodityQ
         !["open", "closed", "pre-market", "unknown"].includes(String(c.marketStatus)) ||
         !numericFields.every(k => nullableNumber(c[k])) ||
         !Array.isArray(c.history) || !c.history.every(p => p && typeof p === "object" &&
-          date(p.timestamp) && finite(p.price)) ||
+          date(p.timestamp) && Date.parse(p.timestamp) <= now + 5 * 60_000 && finite(p.price)) ||
         c.isSimulated !== false || typeof c.isStale !== "boolean") return null;
     if (c.dataStatus === "unavailable") {
       if (c.source !== null || c.sourceTimestamp !== null || c.fetchedAt !== null ||
@@ -62,6 +63,42 @@ export function parsePriceSnapshot(value: unknown, now = Date.now()): CommodityQ
       ? { ...q, dataStatus: "stale", isStale: true } : q);
   }
   return records;
+}
+
+export const MARKET_CACHE_KEY = "cc-market-snapshot-v1";
+export const MARKET_CACHE_MAX_AGE = 7 * 24 * 60 * 60_000;
+const MAX_CACHE_BYTES = 2_000_000;
+
+export function readMarketCache(raw: string | null, now = Date.now()): CommodityQuote[] | null {
+  if (!raw || raw.length > MAX_CACHE_BYTES) return null;
+  try {
+    const cache = JSON.parse(raw);
+    if (cache.version !== 1 || !Number.isFinite(cache.savedAt) || cache.savedAt > now ||
+        now - cache.savedAt > MARKET_CACHE_MAX_AGE) return null;
+    const records = parsePriceSnapshot(cache.records, now);
+    if (!records || !records.some(q => q.price !== null) || records.some(q =>
+      q.sourceTimestamp && now - Date.parse(q.sourceTimestamp) > MARKET_CACHE_MAX_AGE)) return null;
+    // Disk is historical evidence, never authorization to trigger a fresh-price alert.
+    return records.map(q => q.dataStatus === "unavailable" ? q :
+      { ...q, dataStatus: "stale", isStale: true });
+  } catch { return null; }
+}
+
+export function mergeMarketRecords(previous: CommodityQuote[], incoming: CommodityQuote[]) {
+  const merged = new Map(previous.map(q => [q.id, q]));
+  for (const q of incoming) {
+    const old = merged.get(q.id);
+    if (old?.sourceTimestamp && !q.sourceTimestamp) {
+      merged.set(q.id, { ...old, dataStatus: "stale", isStale: true });
+      continue;
+    }
+    if (old?.sourceTimestamp && (!q.sourceTimestamp ||
+        Date.parse(q.sourceTimestamp) < Date.parse(old.sourceTimestamp) ||
+        (q.sourceTimestamp === old.sourceTimestamp && old.fetchedAt && q.fetchedAt &&
+         Date.parse(q.fetchedAt) < Date.parse(old.fetchedAt)))) continue;
+    merged.set(q.id, q);
+  }
+  return [...merged.values()];
 }
 
 const MAX_RECONNECT_MS = 60_000;
@@ -86,6 +123,7 @@ export function createPriceConnection(options: Options) {
   let watchdog: Timer | undefined;
   let httpDeadline: Timer | undefined;
   let request: AbortController | null = null;
+  let aging: Timer | undefined;
 
   function publish(next: Partial<PriceSnapshot>) {
     snapshot = { ...snapshot, ...next };
@@ -125,7 +163,12 @@ export function createPriceConnection(options: Options) {
   }
 
   function accept(records: CommodityQuote[]) {
+    records = parsePriceSnapshot(mergeMarketRecords(snapshot.records, records), now()) ?? records;
     publish({ records, loading: false, error: null, isConnected: healthy });
+    try {
+      const raw = JSON.stringify({ version: 1, savedAt: now(), records });
+      if (raw.length <= MAX_CACHE_BYTES) options.storage?.().setItem(MARKET_CACHE_KEY, raw);
+    } catch { /* Storage restrictions or quota must never interrupt live transport. */ }
   }
 
   async function fetchPrices() {
@@ -241,6 +284,8 @@ export function createPriceConnection(options: Options) {
 
   function stop() {
     active = false;
+    if (aging !== undefined) clear(aging);
+    aging = undefined;
     if (reconnect !== undefined) clear(reconnect);
     reconnect = undefined;
     clearPoll();
@@ -256,6 +301,18 @@ export function createPriceConnection(options: Options) {
     listeners.add(subscription);
     if (!active) {
       active = true;
+      try {
+        const storage = options.storage?.();
+        const records = readMarketCache(storage?.getItem(MARKET_CACHE_KEY) ?? null, now());
+        if (records) publish({ records, loading: false, error: null });
+        else storage?.removeItem(MARKET_CACHE_KEY);
+      } catch { /* Private browsing and denied storage use the normal cold-start path. */ }
+      const age = () => {
+        if (!active) return;
+        if (snapshot.records.length) publish({ records: parsePriceSnapshot(snapshot.records, now()) ?? [] });
+        aging = schedule(age, 30_000);
+      };
+      aging = schedule(age, 30_000);
       void fetchPrices();
       connect();
     }

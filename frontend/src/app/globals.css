@@ -477,3 +477,10 @@ summary:focus-visible,textarea:focus-visible{outline:2px solid var(--orange-brig
 .launch-error{max-width:720px;margin:2rem auto;padding:20px;}
 .launch-error h1{font-size:21px;font-weight:600;margin-bottom:8px;}
 .launch-error-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;}
+
+/* Stable quote geometry: update text in place without remounting cards. */
+.price-card { font-variant-numeric: tabular-nums; }
+.price-card span, .price-card p { transition: color 240ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .price-card span, .price-card p { transition: none; }
+}

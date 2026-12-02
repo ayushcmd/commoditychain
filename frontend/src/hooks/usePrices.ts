@@ -8,6 +8,7 @@ import { createPriceConnection } from "@/lib/priceConnection";
 
 // Module singleton: one transport for all mounted consumers in this browser tab.
 const connection = createPriceConnection({
+  storage: () => window.localStorage,
   socket: () => new WebSocket(`${WS_BASE_URL.replace(/\/$/, "")}/ws/prices`),
   fetch: signal => api.getPrices(signal),
   pollMs: POLL_INTERVAL_MS,
@@ -47,7 +48,7 @@ export function usePrices(): UsePricesReturn {
     missing.length ? "Unavailable: " + missing.join(", ") + "." : "",
     stale.length ? "Stale: " + stale.join(", ") + "." : "",
     incomplete.length ? "Incomplete quote (excluded from calculations): " + incomplete.join(", ") + "." : "",
-    error ?? "",
+    !records.length ? error ?? "" : "",
   ].filter(Boolean).join(" ");
   return {
     commodities, records, priceNotice,
