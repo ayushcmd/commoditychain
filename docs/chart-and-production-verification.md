@@ -4,7 +4,7 @@ The correlation endpoint now computes Pearson correlation of simple daily close-
 
 Dashboard bars use valid CSS color plus opacity, relative scale labels, history trend coloring and a missing-history message. Sparkline gradients have unique IDs, flat series are centered; Explorer offers only 1W/1M since upstream history is about 30 days. Dates, not number of rows, define these filters. No longer promises unsupported 3M/1Y data. Market daily-change colors remain unchanged. Historical range and current change can have different directions.
 
-## Remaining production verification (do not disable Azure)
+## Remaining production verification (Render)
 
 - Check Render deployed commit equals main (manual deploy if needed).
 - GET /api/health, /api/ready and /api/prices; verify genuine quote count, timestamps, no synthetic data, aluminium unit and provider cooldown.
@@ -14,6 +14,6 @@ Dashboard bars use valid CSS color plus opacity, relative scale labels, history 
 - Confirm Vercel production HTTPS/WSS URLs and Render CORS allowlist, WebSocket reconnect and fallback polling.
 - Verify browser alerts, successful and failed exports, AI responses/errors with configured keys.
 - Test normal cold start and monitor actual resource use/provider errors. Do not use artificial keepalive traffic.
-- Leave #5, #6, #7, #8, #9, #11 and #17 open until acceptance is verified. A green CI build does not prove live provider functionality. #6 also needs verified city fuel baselines and maintained official macro data. Keep Azure workflow intact until separate authorization after verified Render cutover.
+- Issues #6 and #7 require the remaining official-data and browser-alert evidence. Prior issue closures are tracked in GitHub. A green CI build does not prove live provider functionality. #6 also needs verified city fuel baselines and maintained official macro data. Roll back to a previously verified Render deployment if necessary.
 
 No production changes in this PR. No live API or browser verification was possible in the implementation environment. CI tests cover correlation and sparkline logic but not actual rendering.

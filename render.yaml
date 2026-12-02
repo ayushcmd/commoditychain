@@ -1,5 +1,5 @@
-# Candidate backend only. Azure remains untouched until verified.
-# Select the migration branch when creating the Blueprint; no hardcoded branch.
+# Sole hosted backend: deploy main to the existing Render service.
+# Keep manual deployment and confirm the deployed commit.
 services:
   - type: web
     name: commoditychain-api
@@ -16,5 +16,5 @@ services:
         value: "3.11.9"
       - key: ALLOWED_ORIGINS
         value: https://commoditychain.vercel.app
-      # Add optional GROQ_API_KEY and NEWS_API_KEY manually in Render's
+      # Add optional GROQ_API_KEY, NEWS_API_KEY and EIA_API_KEY manually in Render's
       # Environment page. Never put their values in the repository.
