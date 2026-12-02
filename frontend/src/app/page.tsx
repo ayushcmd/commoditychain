@@ -13,18 +13,19 @@ import { Commodity } from "@/types";
 type Category = "all" | "energy" | "metals";
 
 /* ─── Mini bar chart ─────────────────────────────────────── */
-function BarChart({ data, positive }: { data: { timestamp: string; price: number }[]; positive: boolean }) {
-  if (!data || data.length < 2) return null;
+function BarChart({ data }: { data: { timestamp: string; price: number }[] }) {
+  if (!data || data.length < 2 || !data.every(p => Number.isFinite(p.price))) return <div style={{ height: "40px", fontSize: "10px", color: "var(--text-3)" }}>History unavailable</div>;
   const prices = data.slice(-12).map(p => p.price);
-  const min = Math.min(...prices), max = Math.max(...prices), range = max - min || 1;
-  const color = positive ? "var(--up)" : "var(--dn)";
+  const min = Math.min(...prices), max = Math.max(...prices), range = max - min;
+  const delta = prices[prices.length - 1] - prices[0];
+  const color = delta === 0 ? "var(--text-3)" : delta > 0 ? "var(--up)" : "var(--dn)";
   return (
     <div style={{ display: "flex", gap: "2px", alignItems: "flex-end", height: "40px" }}>
       {prices.map((p, i) => (
         <div key={i} style={{
           flex: 1, borderRadius: "2px 2px 0 0",
-          height: `${Math.max(12, ((p - min) / range) * 40)}px`,
-          background: i === prices.length - 1 ? color : color + "40",
+          height: `${range === 0 ? 20 : Math.max(4, ((p - min) / range) * 40)}px`,
+          background: color, opacity: i === prices.length - 1 ? 1 : 0.35,
           transition: "height 0.3s var(--ease)",
         }} />
       ))}
@@ -94,7 +95,8 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
       </div>
 
       {/* Bar chart */}
-      <BarChart data={c.history} positive={pos} />
+      <div style={{ fontSize: "9px", color: "var(--text-3)", marginBottom: "4px" }}>Recent daily closes · relative scale</div>
+      <BarChart data={c.history} />
 
       {/* H/L footer */}
       <div style={{ display: "flex", gap: "12px", marginTop: "10px", paddingTop: "10px", borderTop: "0.5px solid var(--border)" }}>

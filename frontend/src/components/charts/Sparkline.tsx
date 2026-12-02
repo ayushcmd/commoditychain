@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { PricePoint } from "@/types";
 import { getSparklinePath } from "@/lib/utils";
 
@@ -15,12 +16,12 @@ export function Sparkline({
   data,
   width = 120,
   height = 40,
-  positive,
   className = "",
 }: SparklineProps) {
+  const fillId = `spark-${useId().replace(/:/g, "")}`;
   const path = getSparklinePath(data, width, height);
-  const color = positive ? "#22C55E" : "#EF4444";
-  const fillId = `spark-fill-${positive ? "up" : "down"}`;
+  const delta = data.length > 1 ? data[data.length - 1].price - data[0].price : 0;
+  const color = delta === 0 ? "#888888" : delta > 0 ? "#22C55E" : "#EF4444";
 
   if (!path) {
     return (
@@ -31,8 +32,8 @@ export function Sparkline({
   const prices = data.map((p) => p.price);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const range = max - min || 1;
-  const lastY = height - ((prices[prices.length - 1] - min) / range) * height;
+  const range = max - min;
+  const lastY = range === 0 ? height / 2 : height - ((prices[prices.length - 1] - min) / range) * height;
 
   return (
     <svg
@@ -41,6 +42,7 @@ export function Sparkline({
       viewBox={`0 0 ${width} ${height}`}
       className={className}
       aria-hidden="true"
+      style={{ overflow: "visible" }}
     >
       <defs>
         <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
