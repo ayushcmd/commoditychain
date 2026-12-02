@@ -74,6 +74,8 @@ export interface WatchlistItem {
   buyPrice: number;
   quantity: number;
   addedAt: string;
+  unit?: string;
+  currency?: string;
 }
 
 export type ThemeMode = "dark" | "light";

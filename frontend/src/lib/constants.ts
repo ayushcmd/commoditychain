@@ -57,7 +57,7 @@ export const COMMODITIES_CONFIG = [
     id: "aluminium",
     name: "Aluminium",
     ticker: "ALI=F",
-    unit: "per lb",
+    unit: "per metric tonne",
     category: "metals" as const,
     currency: "USD",
     color: "#A8A9AD",
