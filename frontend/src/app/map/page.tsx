@@ -172,7 +172,7 @@ export default function MapPage() {
         </div>
         <div style={{ display:"flex",gap:"6px",marginBottom:"1rem",flexWrap:"wrap" }}>
           {FILTERS.map(f => (
-            <button key={f.id} onClick={() => { setFilter(f.id); setSelected(null); setHovered(null); }}
+            <button key={f.id} type="button" aria-pressed={filter===f.id} onClick={() => { setFilter(f.id); setSelected(null); setHovered(null); }}
               style={{ background:filter===f.id?"var(--orange-mid)":"var(--bg-card)", border:filter===f.id?"none":"0.5px solid var(--border)", borderRadius:"20px",padding:"5px 14px",fontSize:"12px",fontWeight:500,color:filter===f.id?"#fff":"var(--text-2)",cursor:"pointer",fontFamily:"var(--font-ui)" }}>
               {f.label}
             </button>
