@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePrices } from "@/hooks/usePrices";
 import { Topbar } from "@/components/Topbar";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
+import { MarketIntelligence } from "@/components/MarketIntelligence";
 import { ReferencePrices } from "@/components/ReferencePrices";
 import {
   formatPrice, formatPercent, formatChange,
@@ -157,6 +158,7 @@ export default function DashboardPage() {
         )}
 
         <MarketHeatmap records={records} loading={loading} />
+        <MarketIntelligence records={records} loading={loading} />
 
         {/* Main grid: cards left, movers + trend right */}
         <div className="dashboard-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: "16px", alignItems: "start" }}>
