@@ -172,12 +172,13 @@ export default function MapPage() {
         </div>
         <div style={{ display:"flex",gap:"6px",marginBottom:"1rem",flexWrap:"wrap" }}>
           {FILTERS.map(f => (
-            <button key={f.id} onClick={() => { setFilter(f.id); setSelected(null); setHovered(null); }}
+            <button key={f.id} type="button" aria-pressed={filter===f.id} onClick={() => { setFilter(f.id); setSelected(null); setHovered(null); }}
               style={{ background:filter===f.id?"var(--orange-mid)":"var(--bg-card)", border:filter===f.id?"none":"0.5px solid var(--border)", borderRadius:"20px",padding:"5px 14px",fontSize:"12px",fontWeight:500,color:filter===f.id?"#fff":"var(--text-2)",cursor:"pointer",fontFamily:"var(--font-ui)" }}>
               {f.label}
             </button>
           ))}
         </div>
+        <div className="card map-country-access"><label htmlFor="map-country">Select a country profile</label><select id="map-country" value={selected??""} onChange={e=>{setSelected(e.target.value||null);setHovered(null);}}><option value="">Choose a country</option>{Object.entries(COUNTRY_DATA).filter(([iso])=>isVisible(iso,filter)).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([iso,info])=><option key={iso} value={iso}>{info.name}</option>)}</select><p className="heat-note">Available even if map geometry fails to load. Country profiles are illustrative, not current trade statistics.</p></div>
         <div className="map-columns" style={{ display:"grid",gridTemplateColumns:"minmax(0,1fr) 280px",gap:"14px" }}>
           <div className="card" style={{ padding:0,overflow:"hidden",position:"relative" }}>
             {!ready && !mapError && (
@@ -186,7 +187,7 @@ export default function MapPage() {
               </div>
             )}
             {mapError&&<div className="map-load-error" role="alert"><p>Map geometry could not be loaded.</p><button className="portfolio-link" type="button" onClick={()=>{setMapError(false);setReady(false);setRetry(n=>n+1);}}>Retry map</button></div>}
-            <svg ref={svgRef} style={{ width:"100%",height:"420px",display:"block" }} />
+            <svg ref={svgRef} aria-hidden="true" focusable="false" style={{ width:"100%",height:"420px",display:"block" }} />
             <div style={{ position:"absolute",bottom:"12px",left:"14px",display:"flex",flexDirection:"column",gap:"5px" }}>
               {[["#16A34A","Low import dep."],["#D97706","Medium"],["#DC2626","High import dep."]].map(([col,lbl]) => (
                 <div key={lbl} style={{ display:"flex",alignItems:"center",gap:"6px" }}>
@@ -223,7 +224,7 @@ export default function MapPage() {
               </>
             ) : (
               <div style={{ height:"100%",display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",textAlign:"center",gap:"8px",padding:"3rem 1rem" }}>
-                <div style={{ fontSize:"13px",color:"var(--text-3)" }}>Click or hover a country</div>
+                <div style={{ fontSize:"13px",color:"var(--text-3)" }}>Select, click or hover a country</div>
                 <div style={{ fontSize:"11px",color:"var(--text-3)",lineHeight:1.6 }}>{Object.keys(COUNTRY_DATA).length} countries mapped</div>
               </div>
             )}

@@ -22,9 +22,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
+        <a className="skip-link" href="#main-content">Skip to page content</a>
         <div className="app-shell">
           <Sidebar />
-          <div className="app-main">
+          <div id="main-content" className="app-main" tabIndex={-1}>
             {children}
           </div>
         </div>
