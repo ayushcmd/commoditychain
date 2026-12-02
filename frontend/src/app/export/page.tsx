@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/constants";
 import { useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
@@ -9,7 +10,7 @@ export default function ExportPage() {
   const { commodities, isConnected, lastUpdated, priceNotice } = usePrices();
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const BASE = API_BASE_URL;
 
   const download = async (url: string, filename: string) => {
     setDownloading(filename);

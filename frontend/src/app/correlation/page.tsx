@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
@@ -42,7 +43,7 @@ export default function CorrelationPage() {
   const [hovered, setHovered] = useState<{ a: string; b: string } | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/correlation`)
+    fetch(`${API_BASE_URL}/api/correlation`)
       .then(r => r.json())
       .then(d => { setData(d?.ids ? d : null); setLoading(false); })
       .catch(() => setLoading(false));

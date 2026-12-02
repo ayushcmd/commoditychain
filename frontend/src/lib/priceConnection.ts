@@ -118,8 +118,8 @@ export function createPriceConnection(options: Options) {
     }, options.pollMs);
   }
 
-  function markFailure() {
-    publish({ loading: false, error: "Failed to fetch prices. Showing last-known data if available.",
+  function markFailure(detail = "Request timed out; the backend may be waking up.") {
+    publish({ loading: false, error: `Failed to fetch prices. ${detail} Showing last-known data if available.`,
       records: snapshot.records.map(c => c.dataStatus === "unavailable" ? c
         : { ...c, dataStatus: "stale", isStale: true }) });
   }
@@ -145,8 +145,15 @@ export function createPriceConnection(options: Options) {
       const records = parsePriceSnapshot(value, now());
       if (!records) throw new Error("Invalid price response");
       accept(records);
-    } catch {
-      if (active && request === controller && !healthy) markFailure();
+    } catch (error) {
+      if (active && request === controller && !healthy) {
+        const detail = error instanceof Error && error.message === "Invalid price response"
+          ? "Backend returned an incompatible price payload."
+          : error instanceof Error && /^API \d{3}:/.test(error.message)
+            ? `Backend responded with ${error.message.split(":")[0]}.`
+            : "Network or CORS error; check the configured backend URL.";
+        markFailure(detail);
+      }
     } finally {
       if (request === controller) {
         cancelRequest();
