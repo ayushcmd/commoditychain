@@ -1,0 +1,61 @@
+name: Launch dependency audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launch-dependency-audit
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked production dependencies
+        run: npm audit --omit=dev --audit-level=high --json > npm-production-audit.json
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-production-audit
+          path: frontend/npm-production-audit.json
+          retention-days: 14
+          if-no-files-found: warn
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install audit tool
+        run: python -m pip install pip-audit==2.9.0
+      - name: Audit resolved backend requirements
+        run: python -m pip_audit -r requirements.txt --format json --output python-audit.json
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-audit
+          path: backend/python-audit.json
+          retention-days: 14
+          if-no-files-found: warn

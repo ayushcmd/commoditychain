@@ -1,170 +1,104 @@
 # CommodityChain
 
-> Real-time commodity intelligence platform — live prices, AI analysis, India macro layer, news feed, alerts, and interactive tools.
+Commodity market research platform with timestamped energy and metals futures observations, historical analytics, economic snapshots and educational tools.
 
-![Dashboard Preview](./docs/dashboard.png)
+**Production frontend:** [commoditychain.vercel.app](https://commoditychain.vercel.app) · **Backend API:** [Render API docs](https://commoditychain-1xwi.onrender.com/docs) · **Public overview:** [About](https://commoditychain.vercel.app/about)
 
-**Frontend:** [commoditychain.vercel.app](https://commoditychain.vercel.app) &nbsp;·&nbsp; **Backend API:** [commoditychain-api-ayaveegddsfagxc8.centralindia-01.azurewebsites.net/docs](https://commoditychain-api-ayaveegddsfagxc8.centralindia-01.azurewebsites.net/docs)
-
----
+> Public beta / educational research. Prices may be delayed, stale or unavailable. No simulated market-price fallback. Hypothetical exposures and scenarios are not actual holdings or forecasts. No trading service or investment advice. Review [launch readiness](docs/launch-readiness.md) before a broader launch.
 
 ## Features
 
 | Module | Description |
 |---|---|
-| Dashboard | Live price cards, bar charts, top movers, market sentiment |
-| Explorer | Full price history chart (1W/1M/3M/1Y), OHLC table, watchlist |
-| Map | D3 world map — producer/consumer profiles for 20 countries |
-| Correlation | 8×8 Pearson correlation heatmap (30-day rolling) |
-| Converter | Currency + commodity unit + value converter with live FX rates |
-| Watchlist | Hypothetical portfolio with live unrealised PnL |
-| Alerts | Browser push notification price alerts (localStorage) |
-| Export Data | CSV / JSON price history download |
-| News | Commodity-filtered provider headlines with availability and freshness labels |
-| Learn | Explainer articles — oil, gold, futures, copper, India context |
-| Analyst | Groq Llama 3.3 70B chat with live price context + 3 persona modes |
-| Simulator | India macro impact model — drag crude price, see petrol/inflation/INR |
-| India  | City-wise petrol/diesel prices + tax breakdown + macro indicators |
+| Dashboard | Eight configured futures instruments, source/age labels, heatmap, historical risk comparison, local favourites and compact cards |
+| Explorer | Available 1-week/1-month daily observations, moving averages, RSI and MACD |
+| Map | Illustrative country profiles; not a current trade statistics dataset |
+| Correlation | Pearson correlations of exact matched daily return intervals, sample counts |
+| Converter | Unit and source-labeled FX conversion |
+| Watchlist | Browser-local hypothetical unit exposures, coverage-aware valuation and price shock stress tests |
+| Alerts | One-shot threshold evaluation on fresh quotes while the alerts page is open; browser notifications depend on permission |
+| Export | Raw CSV and JSON observations |
+| Reports | Frozen browser-generated HTML/JSON research snapshots; optional portfolio inclusion; browser Print to PDF |
+| Calendar | Selected source-linked release dates, IST and review status |
+| News | Provider-supplied filtered headlines, explicit freshness/availability |
+| Learn | Introductory educational material; editorial review pending |
+| Analyst | Groq-hosted AI analysis with bounded requests and provider context where available |
+| Simulator | Illustrative India economic scenario assumptions, not calibrated forecasts |
+| India | Source-linked published fuel and macro observations, review dates and separate hypothetical scenario |
+| About | Public instrument registry and source/methodology overview |
 
----
+## Stack and deployment
 
-## Tech Stack
+Next.js 14 and TypeScript frontend on Vercel; FastAPI, Python 3.11 and WebSockets on Render Free. Yahoo Finance futures provider, ExchangeRate-API, NewsAPI and optional Groq and EIA API integrations. Next.js 14 is outside the supported release lifecycle; a tested supported-version migration is required before declaring launch security complete. Existing Azure configuration is retained, not the current frontend default. See [render migration](docs/render-migration.md), [connectivity](docs/render-connectivity.md) and [launch readiness](docs/launch-readiness.md).
 
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 14 + TypeScript |
-| Styling | Custom CSS variable design system (dark + light) |
-| Backend | FastAPI + WebSockets |
-| AI | Groq Llama 3.3 70B (free tier) |
-| Price data | Yahoo Finance (provider observations, potentially delayed) |
-| FX rates | open.er-api.com |
-| News | NewsAPI + clearly marked cached feed (no mock fallback) |
-| Frontend host | Vercel |
-| Backend host | Azure App Service (existing); Render Free migration pending verification |
-| CI/CD | GitHub Actions |
+## Local development
 
----
-
-## Local Setup
+From the repository root, use separate terminals:
 
 ```bash
-# Terminal 1 — Backend
 cd backend
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+python -m venv .venv
+# Activate .venv using your shell's activation command.
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8000
+```
 
-# Terminal 2 — Frontend
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000` · API docs at `http://localhost:8000/docs`
+Frontend localhost:3000; API localhost:8000/docs. Set local configuration as below.
 
----
+## Environment
 
-## Environment Variables
+Backend local .env (never commit real keys):
 
-**backend/.env**
-```
+```dotenv
 ALLOWED_ORIGINS=http://localhost:3000
-GROQ_API_KEY=           # console.groq.com — free
-NEWS_API_KEY=           # newsapi.org — optional
-WEBSITES_PORT=8000
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b
+NEWS_API_KEY=
+EIA_API_KEY=
 ```
 
-**frontend/.env.local**
-```
+Frontend .env.local (public URLs only, no secrets):
+
+```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
 ```
 
----
+Production Render environment: exact Vercel origin in ALLOWED_ORIGINS; configure provider keys privately. Render uses the assigned PORT and a single worker. Manual deployments are intentional; confirm deployed SHA after backend changes. Production frontend defaults to the Render HTTPS/WSS origin if no explicit URL is configured. EIA spot reference is optional and separate from the futures stream; current upstream timeout is deferred, not resolved.
 
-## Deployment
+## Checks
 
-| Layer | Platform | Notes |
-|---|---|---|
-| Frontend | Vercel | Auto-deploy on push to `main` |
-| Backend (existing) | Azure App Service | Existing GitHub Actions workflow remains enabled; deployment authentication currently blocked |
-| Backend (candidate) | Render Free | Staged migration; see [deployment and verification guide](docs/render-migration.md) |
-
-**Render migration:** root `render.yaml` defines a single free Python service, with manual deployment until verification. Do not change production Vercel variables or disable Azure until the candidate is verified.
-
-**Azure App Service settings (existing):**
-- Runtime: Python 3.11 · Linux
-- Startup command: `uvicorn main:app --host 0.0.0.0 --port 8000`
-- Always On: enabled
-- WebSockets: enabled
-
----
-
-## API Reference
-
-| Method | Route | Description |
-|---|---|---|
-| GET | `/api/health` | Process liveness (no provider calls) |
-| GET | `/api/ready` | Cached market-data readiness (503 until usable quotes exist) |
-| GET | `/api/prices` | All commodity prices |
-| GET | `/api/prices/:id` | Single commodity |
-| GET | `/api/news` | News feed with source, availability and fetch timestamp |
-| GET | `/api/rates` | Live FX rates |
-| POST | `/api/analyst` | AI analysis (Groq) |
-| POST | `/api/simulate` | India macro shock model |
-| GET | `/api/export/:id` | CSV/JSON download |
-| GET | `/api/india/prices` | City-wise petrol/diesel |
-| GET | `/api/correlation` | Pearson matrix |
-| WS | `/ws/prices` | Live price stream |
-
----
-
-## Project Structure
-
-```
-commoditychain/
-  backend/
-    main.py                    # FastAPI app, 9 routers
-    requirements.txt
-    services/
-      commodity_service.py     # Yahoo Finance, explicit stale/unavailable states
-    routers/
-      prices.py / websocket.py / news.py / fx.py
-      analyst.py / simulator.py / export.py
-      india.py / correlation.py
-  frontend/src/
-    app/                       # 13 pages (Next.js App Router)
-    components/
-      Navbar.tsx               # Grouped nav with icons
-      PriceCard.tsx / Ticker.tsx / StatsBar.tsx
-    hooks/
-      usePrices.ts / useTheme.ts / useWatchlist.ts
-    lib/
-      api.ts / constants.ts / utils.ts
-  .github/
-    workflows/
-      main_commoditychain-api.yml   # Azure backend deploy
+```bash
+cd backend
+python -m unittest discover -s tests -v
 ```
 
----
+```bash
+cd frontend
+npm run test:realtime
+npm run type-check
+npm run build
+```
 
-## Build Phases
+GitHub Actions: Price provenance checks; manual Render production smoke test; India official data review; manual Launch dependency audit. Passing CI is not a guarantee of production uptime or security. See [production smoke](docs/production-smoke.md), [India snapshot maintenance](docs/india-snapshot-maintenance.md), [search discovery](docs/search-discovery.md), [frontend performance](docs/frontend-performance.md), and [launch readiness](docs/launch-readiness.md).
 
-| Phase | Features |
-|---|---|
-| 1 | Dashboard, live prices, WebSocket, dark mode |
-| 2 | Explorer, News, Converter, Watchlist |
-| 3 | AI Analyst, Shock Simulator, Alerts, Learn |
-| 4 | Global Map, Correlation Matrix, Export, India Layer |
+## API
 
----
+- GET /api/health, /api/ready, /api/prices, /api/prices/{id}, /api/ticker
+- GET /api/rates, /api/news, /api/correlation
+- GET /api/india/prices, /api/india/macro, /api/reference-prices
+- GET /api/export, /api/export/{id}
+- POST /api/analyst, /api/simulate
+- WS /ws/prices
 
-*Built by Ayush Raj
-*Stack: Next.js 14 · FastAPI · Groq · Yahoo Finance · Vercel · Azure / planned Render*
+API details: /docs on the backend. Never include provider secrets in requests to the frontend or in reports/screenshots.
 
-<!-- open-workers:bottom:start -->
-## License
+## Data and privacy
 
-Licensed under [Apache License 2.0](LICENSE).
-<!-- open-workers:bottom:end -->
+Provider terms, redistribution rights and quotas must be reviewed by the operator before broader public use. Portfolio, alert and personalization preferences are stored in the browser, not synchronized across accounts. Reports include private position information only when opted in. AI queries are sent to the configured model provider by the backend. Browser-local data is not encrypted storage or a substitute for an account security model. Free hosting can sleep or be rate-limited; no artificial keepalive or uptime guarantee.

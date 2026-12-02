@@ -20,7 +20,7 @@ export function Topbar({ title, subtitle, isConnected, lastUpdated, actions, pri
   const router = useRouter();
   const route = currentRoute(pathname);
   return <>
-    <header className="app-topbar">
+    <header className="app-topbar" aria-label="Page controls">
       <div className="topbar-title">
         <span className="topbar-heading">{title}</span>
         {subtitle && <span className="topbar-subtitle">{subtitle}</span>}
