@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
@@ -38,7 +39,7 @@ export default function IndiaPage() {
   const [loading,   setLoading]   = useState(true);
   const [sortBy,    setSortBy]    = useState<"city" | "petrol" | "diesel">("petrol");
 
-  const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const BASE = API_BASE_URL;
 
   useEffect(() => {
     Promise.all([

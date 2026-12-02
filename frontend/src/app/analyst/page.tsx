@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/constants";
 import { useState, useRef, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
@@ -52,7 +53,7 @@ export default function AnalystPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/analyst`, {
+      const res = await fetch(`${API_BASE_URL}/api/analyst`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: q, persona }),

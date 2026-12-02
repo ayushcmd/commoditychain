@@ -1,6 +1,7 @@
+import { API_BASE_URL } from "@/lib/constants";
 import { CommodityQuote, NewsArticle, NewsFeed, FxRates } from "@/types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const BASE = API_BASE_URL;
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { next: { revalidate: 0 }, signal });
