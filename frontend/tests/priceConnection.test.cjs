@@ -24,7 +24,7 @@ function quote(overrides = {}) {
     isSimulated: false, history: [{ timestamp: "2026-01-09", price: 99 }], ...overrides };
 }
 
-function harness() {
+function harness(extra = {}) {
   let clock = 0, seq = 0;
   const timers = new Map(), sockets = [], requests = [];
   function tick(ms) {
@@ -49,7 +49,7 @@ function harness() {
     sockets.push(ws); return ws;
   }
   const store = createPriceConnection({
-    socket, fetch: signal => new Promise((resolve, reject) => requests.push({ signal, resolve, reject })),
+    ...extra, socket, fetch: signal => new Promise((resolve, reject) => requests.push({ signal, resolve, reject })),
     pollMs: 60000, reconnectMs: 3000, random: () => .5, now: () => NOW + clock,
     setTimer: (fn, ms) => { const id = ++seq; timers.set(id, { fn, at: clock + ms }); return id; },
     clearTimer: id => timers.delete(id),
@@ -153,4 +153,37 @@ test("validator rejects malformed or legacy data and keeps explicit unavailable 
     high24h: null, low24h: null, volume: null, source: null, sourceTimestamp: null,
     fetchedAt: null, lastUpdated: null, history: [], dataStatus: "unavailable" });
   assert.equal(parsePriceSnapshot([unavailable], NOW)[0].price, null);
+});
+
+const {readMarketCache, MARKET_CACHE_KEY, MARKET_CACHE_MAX_AGE}=mod.exports;
+function memory(){const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};}
+test("snapshot persists history and restores immediately during a cold start without fresh alerts",async()=>{
+ const storage=memory(), first=harness({storage:()=>storage});
+ const off=first.store.subscribe(()=>{});
+ first.requests[0].resolve([quote()]);await flush();off();
+ const second=harness({storage:()=>storage}), stop=second.store.subscribe(()=>{});
+ const saved=second.store.getSnapshot();assert.equal(saved.loading,false);
+ assert.deepEqual(saved.records[0].history,quote().history);assert.equal(saved.records[0].isStale,true);
+ const source=fs.readFileSync(path.join(__dirname,"../src/lib/alerts.ts"),"utf8");
+ const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+ const alerts={exports:{}};new Function("module","exports",js)(alerts,alerts.exports);
+ assert.equal(alerts.exports.evaluateAlerts([{id:"a",commodityId:"gold",type:"above",targetPrice:1,triggered:false}],saved.records,NOW).hits.length,0);
+ second.requests[0].reject(new Error("offline"));await flush();assert.equal(second.store.getSnapshot().records[0].price,100);
+ second.sockets[0].message([quote({price:101})]);assert.equal(second.store.getSnapshot().records[0].price,101);
+ assert.equal(second.store.getSnapshot().records[0].isStale,false);stop();
+});
+test("cache rejects corrupt, expired, incompatible, future and simulated snapshots",()=>{
+ const pack=(records=[quote()],savedAt=NOW,version=1)=>JSON.stringify({records,savedAt,version});
+ for(const raw of ["{",pack([],NOW),pack([quote()],NOW,2),pack([quote()],NOW-MARKET_CACHE_MAX_AGE-1),pack([quote()],NOW+1),pack([quote({isSimulated:true})]),pack([quote({history:[{timestamp:"2099-01-01",price:100}]})])])assert.equal(readMarketCache(raw,NOW),null);
+});
+test("older observations and older fetches cannot overwrite new prices",()=>{
+ const h=harness(),off=h.store.subscribe(()=>{});h.sockets[0].message([quote()]);
+ const old=new Date(NOW-60000).toISOString();
+ h.sockets[0].message([quote({price:50,sourceTimestamp:old,lastUpdated:old})]);
+ h.sockets[0].message([quote({price:60,fetchedAt:old})]);
+ assert.equal(h.store.getSnapshot().records[0].price,100);off();
+});
+test("blocked storage does not prevent live data",async()=>{
+ const h=harness({storage:()=>{throw Error("denied");}}),off=h.store.subscribe(()=>{});
+ h.requests[0].resolve([quote()]);await flush();assert.equal(h.store.getSnapshot().records[0].price,100);off();
 });
