@@ -116,7 +116,7 @@ export default function AlertsPage() {
         {/* Create alert form */}
         <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.5rem", marginBottom: "1.5rem" }}>
           <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "1.1rem" }}>Create New Alert</div>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 2fr auto", gap: "10px", alignItems: "end" }}>
+          <div className="alert-form" style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) auto", gap: "10px", alignItems: "end" }}>
             <div>
               <div style={{ fontSize: "10px", color: "var(--text-tertiary)", letterSpacing: "0.07em", marginBottom: "5px" }}>COMMODITY</div>
               <select value={selId} onChange={e => { setSelId(e.target.value); setTarget(""); }}

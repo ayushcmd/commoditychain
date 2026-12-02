@@ -3,8 +3,8 @@ import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
 
 export const metadata: Metadata = {
-  title: "CommodityChain — Real-time Commodity Intelligence",
-  description: "Live commodity prices, AI analysis, India macro impact, news and alerts.",
+  title: "CommodityChain — Commodity Market Intelligence",
+  description: "Timestamped provider commodity quotes, AI analysis, India macro impact, news and alerts.",
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml", sizes: "any" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],

@@ -99,13 +99,13 @@ export default function NewsPage() {
 
         {/* Articles grid */}
         {loading ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: "12px" }}>
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", height: "180px", opacity: 0.4 }} />
             ))}
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: "12px" }}>
             {articles.map(a => (
               <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer"
                 style={{ textDecoration: "none", display: "block", background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.1rem 1.25rem", transition: "border-color 0.15s, transform 0.15s", position: "relative", overflow: "hidden" }}

@@ -183,7 +183,7 @@ export default function MapPage() {
             </button>
           ))}
         </div>
-        <div style={{ display:"grid",gridTemplateColumns:"1fr 280px",gap:"14px" }}>
+        <div className="map-columns" style={{ display:"grid",gridTemplateColumns:"minmax(0,1fr) 280px",gap:"14px" }}>
           <div className="card" style={{ padding:0,overflow:"hidden",position:"relative" }}>
             {!ready && (
               <div style={{ position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",color:"var(--text-3)",fontSize:"13px",background:"var(--bg-card)",zIndex:2 }}>

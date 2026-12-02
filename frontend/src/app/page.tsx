@@ -15,14 +15,15 @@ type Category = "all" | "energy" | "metals";
 /* ─── Mini bar chart ─────────────────────────────────────── */
 function BarChart({ data }: { data: { timestamp: string; price: number }[] }) {
   if (!data || data.length < 2 || !data.every(p => Number.isFinite(p.price))) return <div style={{ height: "40px", fontSize: "10px", color: "var(--text-3)" }}>History unavailable</div>;
-  const prices = data.slice(-12).map(p => p.price);
+  const points = data.slice(-12);
+  const prices = points.map(p => p.price);
   const min = Math.min(...prices), max = Math.max(...prices), range = max - min;
   const delta = prices[prices.length - 1] - prices[0];
   const color = delta === 0 ? "var(--text-3)" : delta > 0 ? "var(--up)" : "var(--dn)";
   return (
     <div style={{ display: "flex", gap: "2px", alignItems: "flex-end", height: "40px" }}>
       {prices.map((p, i) => (
-        <div key={i} style={{
+        <div key={i} title={`${points[i].timestamp.slice(0,10)}: ${formatPrice(p)}`} style={{
           flex: 1, borderRadius: "2px 2px 0 0",
           height: `${range === 0 ? 20 : Math.max(4, ((p - min) / range) * 40)}px`,
           background: color, opacity: i === prices.length - 1 ? 1 : 0.35,
@@ -41,7 +42,7 @@ function PriceCard({ c, index }: { c: Commodity; index: number }) {
   return (
     <div
       className={`card fade-up d${Math.min(index + 1, 8)}`}
-      style={{ padding: "1.1rem 1.25rem", cursor: "pointer", transition: "transform 0.15s, box-shadow 0.15s" }}
+      style={{ padding: "1.1rem 1.25rem", transition: "transform 0.15s, box-shadow 0.15s" }}
       onMouseEnter={e => {
         const el = e.currentTarget;
         el.style.transform = "translateY(-2px)";
@@ -181,7 +182,7 @@ export default function DashboardPage() {
         )}
 
         {/* Stats row — 5 cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "10px", marginBottom: "1.5rem" }}>
+        <div className="dashboard-stats" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "10px", marginBottom: "1.5rem" }}>
           {[
             { label: "Available Quotes",  value: commodities.length,  col: "var(--text-1)", mono: true },
             { label: "Gainers",        value: gainers,              col: "var(--up)",     mono: true },
@@ -198,7 +199,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Main grid: cards left, movers + trend right */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "16px", alignItems: "start" }}>
+        <div className="dashboard-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: "16px", alignItems: "start" }}>
 
           {/* Left — filter + cards */}
           <div>
@@ -214,7 +215,7 @@ export default function DashboardPage() {
 
             {/* Skeletons */}
             {loading && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: "10px" }}>
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="card skeleton" style={{ height: "200px" }} />
                 ))}
@@ -223,7 +224,7 @@ export default function DashboardPage() {
 
             {/* Cards */}
             {!loading && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: "10px" }}>
                 {filtered.map((c, i) => <PriceCard key={c.id} c={c} index={i} />)}
                 {records.filter(c => (cat === "all" || c.category === cat) && !filtered.some(q => q.id === c.id)).map(c => (
                   <div key={c.id} className="card" style={{ padding: "1.1rem 1.25rem" }}>

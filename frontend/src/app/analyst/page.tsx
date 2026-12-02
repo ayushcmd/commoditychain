@@ -2,6 +2,7 @@
 
 import { API_BASE_URL } from "@/lib/constants";
 import { useState, useRef, useEffect } from "react";
+import { AnswerText } from "@/components/AnswerText";
 import { Navbar } from "@/components/Navbar";
 import { usePrices } from "@/hooks/usePrices";
 import { ApiError, requestJson } from "@/lib/http";
@@ -112,12 +113,12 @@ export default function AnalystPage() {
         </div>
 
         {/* Persona selector */}
-        <div style={{ display: "flex", gap: "8px", marginBottom: "1.25rem" }}>
+        <div className="persona-grid" style={{ display: "flex", gap: "8px", marginBottom: "1.25rem" }}>
           {(Object.keys(PERSONA_CONFIG) as Persona[]).map(p => {
             const cfg = PERSONA_CONFIG[p];
             const active = persona === p;
             return (
-              <button key={p} onClick={() => setPersona(p)}
+              <button key={p} aria-pressed={active} onClick={() => setPersona(p)}
                 style={{ flex: 1, background: active ? `${cfg.color}15` : "var(--bg-card)", border: active ? `1.5px solid ${cfg.color}60` : "0.5px solid var(--border)", borderRadius: "10px", padding: "10px 12px", cursor: "pointer", transition: "all 0.15s", textAlign: "left", fontFamily: "var(--font-ui)" }}>
                 <div style={{ fontSize: "12px", fontWeight: 600, color: active ? cfg.color : "var(--text-primary)", marginBottom: "2px" }}>{cfg.label}</div>
                 <div style={{ fontSize: "11px", color: "var(--text-tertiary)" }}>{cfg.desc}</div>
@@ -127,14 +128,14 @@ export default function AnalystPage() {
         </div>
 
         {/* Chat area */}
-        <div style={{ flex: 1, overflowY: "auto", background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.25rem", marginBottom: "12px", minHeight: "360px", maxHeight: "460px" }}>
+        <div className="analyst-chat" role="log" aria-label="AI conversation" aria-live="polite" style={{ flex: 1, overflowY: "auto", background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "14px", padding: "1.25rem", marginBottom: "12px", minHeight: "360px", maxHeight: "460px" }}>
 
           {messages.length === 0 && (
             <div>
               <div style={{ fontSize: "13px", color: "var(--text-tertiary)", marginBottom: "1rem", textAlign: "center", padding: "1rem 0" }}>
                 Ask anything about commodity prices, macro trends, or market movements.
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              <div className="responsive-two" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 {SUGGESTED.map((s, i) => (
                   <button key={i} onClick={() => send(s)}
                     style={{ background: "var(--bg-elevated)", border: "0.5px solid var(--border)", borderRadius: "9px", padding: "10px 12px", fontSize: "12px", color: "var(--text-secondary)", cursor: "pointer", textAlign: "left", lineHeight: 1.5, transition: "border-color 0.15s, color 0.15s", fontFamily: "var(--font-ui)" }}
@@ -157,8 +158,8 @@ export default function AnalystPage() {
                   </svg>
                 </div>
               )}
-              <div style={{ maxWidth: "78%", background: msg.role === "user" ? "var(--orange-mid)" : "var(--bg-elevated)", borderRadius: msg.role === "user" ? "14px 14px 4px 14px" : "4px 14px 14px 14px", padding: "10px 14px" }}>
-                <div style={{ fontSize: "13px", color: msg.role === "user" ? "#fff" : "var(--text-primary)", lineHeight: 1.65 }}>{msg.content}</div>
+              <div className="chat-bubble" style={{ maxWidth: "78%", minWidth: 0, overflowWrap: "anywhere", background: msg.role === "user" ? "var(--orange-mid)" : "var(--bg-elevated)", borderRadius: msg.role === "user" ? "14px 14px 4px 14px" : "4px 14px 14px 14px", padding: "10px 14px" }}>
+                <div style={{ fontSize: "13px", color: msg.role === "user" ? "#fff" : "var(--text-primary)", lineHeight: 1.65 }}>{msg.role === "assistant" && !msg.failed ? <AnswerText text={msg.content} /> : <span style={{ whiteSpace: "pre-wrap" }}>{msg.content}</span>}</div>
                 <div style={{ fontSize: "10px", color: msg.role === "user" ? "rgba(255,255,255,0.6)" : "var(--text-tertiary)", marginTop: "5px", fontFamily: "var(--font-mono)" }}>
                   {msg.timestamp.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                   {msg.role === "assistant" && msg.persona && ` · ${PERSONA_CONFIG[msg.persona].label} mode`}
@@ -170,7 +171,7 @@ export default function AnalystPage() {
           ))}
 
           {loading && (
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 0" }}>
+            <div role="status" aria-label="Generating answer" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 0" }}>
               <div style={{ width: "28px", height: "28px", background: "var(--surface-orange)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
                   <path d="M2 10L5 6L8 8L12 3" stroke="var(--orange-mid)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -189,13 +190,14 @@ export default function AnalystPage() {
         {/* Input */}
         <div style={{ display: "flex", gap: "8px", paddingBottom: "2rem" }}>
           <input
+            aria-label="Ask the AI Analyst"
             maxLength={1000}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
             placeholder={`Ask about commodity markets... (${pc.label} mode)`}
             disabled={loading}
-            style={{ flex: 1, background: "var(--bg-card)", border: "0.5px solid var(--border-strong)", borderRadius: "10px", padding: "12px 16px", color: "var(--text-primary)", fontFamily: "var(--font-ui)", fontSize: "13px", outline: "none", transition: "border-color 0.15s" }}
+            style={{ flex: 1, minWidth: 0, background: "var(--bg-card)", border: "0.5px solid var(--border-strong)", borderRadius: "10px", padding: "12px 16px", color: "var(--text-primary)", fontFamily: "var(--font-ui)", fontSize: "13px", outline: "none", transition: "border-color 0.15s" }}
             onFocus={e => e.target.style.borderColor = "var(--orange-border)"}
             onBlur={e => e.target.style.borderColor = "var(--border-strong)"}
           />

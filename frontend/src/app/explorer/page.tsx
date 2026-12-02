@@ -72,7 +72,7 @@ export default function ExplorerPage() {
     <div style={{ minHeight: "100vh", background: "var(--bg-base)" }}>
       <Navbar isConnected={isConnected} lastUpdated={lastUpdated} priceNotice={priceNotice} activePage="Explorer" />
 
-      <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: "260px 1fr", gap: "20px" }}>
+      <main className="explorer-columns" style={{ maxWidth: "1400px", margin: "0 auto", padding: "2rem 1.5rem 4rem", display: "grid", gridTemplateColumns: "260px minmax(0,1fr)", gap: "20px" }}>
 
         {/* Sidebar — commodity list */}
         <aside>
@@ -103,13 +103,13 @@ export default function ExplorerPage() {
           {commodity ? (
             <>
               {/* Header */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
+              <div className="wrap-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.25rem" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
                     <h1 style={{ fontSize: "22px", fontWeight: 600, color: "var(--text-primary)", letterSpacing: "-0.02em" }}>{commodity.name}</h1>
                     <span style={{ fontSize: "10px", padding: "2px 8px", borderRadius: "20px", background: `${VOLATILITY_COLORS[volatility]}18`, color: VOLATILITY_COLORS[volatility], border: `0.5px solid ${VOLATILITY_COLORS[volatility]}40` }}>{VOLATILITY_LABELS[volatility]} volatility</span>
                   </div>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
+                  <div className="wrap-row" style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
                     <span style={{ fontFamily: "var(--font-mono)", fontSize: "32px", fontWeight: 600, color: "var(--text-primary)", letterSpacing: "-0.03em" }}>{formatPrice(commodity.price, commodity.currency)}</span>
                     <span style={{ fontSize: "11px", color: "var(--text-2)" }}>{commodity.isStale ? "Stale" : "Provider quote"} · Yahoo Finance · {commodity.sourceTimestamp ? new Date(commodity.sourceTimestamp).toLocaleString("en-IN") : "Unknown time"}</span>
                     <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: positive ? "var(--up)" : "var(--down)", background: positive ? "var(--up-dim)" : "var(--down-dim)", padding: "3px 10px", borderRadius: "6px" }}>{formatPercent(commodity.changePercent)} {formatChange(commodity.change, commodity.currency)}</span>
@@ -153,7 +153,7 @@ export default function ExplorerPage() {
               </div>
 
               {/* Stats row */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px", marginBottom: "1.25rem" }}>
+              <div className="explorer-stats" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: "8px", marginBottom: "1.25rem" }}>
                 {[
                   { label: "PREV CLOSE", value: formatPrice(commodity.previousClose, commodity.currency), color: "var(--text-primary)" },
                   { label: "24H HIGH",   value: formatPrice(commodity.high24h, commodity.currency),       color: "var(--up)" },
@@ -205,7 +205,7 @@ export default function ExplorerPage() {
               {/* OHLC Table */}
               <div style={{ background: "var(--bg-card)", border: "0.5px solid var(--border)", borderRadius: "12px", padding: "1.25rem" }}>
                 <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "1rem" }}>Recent Price Data</div>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", fontFamily: "var(--font-mono)" }}>
+                <div className="table-scroll"><table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", fontFamily: "var(--font-mono)" }}>
                   <thead>
                     <tr>
                       {["Date", "Close", "Change", "%"].map(h => (
@@ -229,7 +229,7 @@ export default function ExplorerPage() {
                       );
                     })}
                   </tbody>
-                </table>
+                </table></div>
               </div>
             </>
           ) : (
