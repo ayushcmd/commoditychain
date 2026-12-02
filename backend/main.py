@@ -19,6 +19,7 @@ from routers.simulator   import router as simulator_router
 from routers.export      import router as export_router
 from routers.india       import router as india_router
 from routers.correlation import router as correlation_router
+from routers.reference_prices import router as reference_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -26,6 +27,8 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
 )
 logger = logging.getLogger("main")
+# EIA authenticates with a query parameter; suppress HTTP client URL logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",") if origin.strip()]
 
@@ -70,7 +73,7 @@ app.add_middleware(
 for r in [
     prices_router, ws_router, news_router, fx_router,
     analyst_router, simulator_router, export_router,
-    india_router, correlation_router,
+    india_router, correlation_router, reference_router,
 ]:
     app.include_router(r)
 

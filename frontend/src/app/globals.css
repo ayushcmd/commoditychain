@@ -408,3 +408,5 @@ button:disabled { cursor: not-allowed; }
 .stress-table td {font-family:var(--font-mono);}
 .stress-table small {display:block;font:10px var(--font-ui);color:var(--text-2);margin-top:3px;}
 @media(max-width:600px){.stress-bar-row{grid-template-columns:1fr auto;}.stress-bar-row .portfolio-track{grid-column:1/-1;grid-row:2;}.stress-stat strong{font-size:14px;}}
+
+.reference-section { padding:16px; margin-top:18px; } .reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; } .reference-grid strong {font-size:20px;overflow-wrap:anywhere;} .reference-section a {color:var(--text-1);font-size:12px;text-decoration:underline;} .reference-section button:disabled {opacity:.6;cursor:wait;}

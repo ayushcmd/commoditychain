@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePrices } from "@/hooks/usePrices";
 import { Topbar } from "@/components/Topbar";
 import { MarketHeatmap } from "@/components/MarketHeatmap";
+import { ReferencePrices } from "@/components/ReferencePrices";
 import {
   formatPrice, formatPercent, formatChange,
   calcVolatility, VOLATILITY_COLORS, VOLATILITY_LABELS,
@@ -229,6 +230,8 @@ export default function DashboardPage() {
 
           </div>
         </div>
+
+        <ReferencePrices />
 
         {/* Footer */}
         <div style={{ marginTop: "2.5rem", paddingTop: "1.25rem", borderTop: "0.5px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
