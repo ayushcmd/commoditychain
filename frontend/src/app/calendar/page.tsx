@@ -5,6 +5,8 @@ import raw from "@/data/economic-calendar.json";
 import {parseCalendar,filterCalendar,eventState,formatIST,countdown,TOPICS,type Topic,type CalendarEvent} from "@/lib/economicCalendar";
 
 const snapshot=parseCalendar(raw);
+const checkedDates=[...new Set(snapshot.events.map(e=>e.checkedOn))].sort();
+const reviewDates=snapshot.events.map(e=>e.reviewAfter).sort();
 const labels:Record<Topic,string>={oil:"Crude oil",gas:"Natural gas",metals:"Metals",india:"India macro"};
 function timing(e:CalendarEvent,now:number){
   const s=eventState(e,now);
@@ -25,16 +27,16 @@ export default function CalendarPage(){
   const next=now===null?undefined:events.filter(e=>eventState(e,now).remainingMs!==null)
     .sort((a,b)=>Date.parse(a.at!)-Date.parse(b.at!))[0];
   return <>
-    <Topbar title="Economic Calendar" subtitle="Official schedules · curated snapshot" isConnected={false} lastUpdated={null} />
+    <Topbar title="Economic Calendar" subtitle="Official schedules · curated snapshot" isConnected={false} lastUpdated={null} showMarketStatus={false} />
     <main className="app-content calendar-page">
       <h1>Economic calendar</h1>
       <p className="calendar-note">Commodity and macroeconomic release schedules. Manually curated, not a live publication feed. Dates may change; check the original source before relying on a schedule.</p>
       <div className="card calendar-summary">
-        <div><span>Source review</span><strong>2 Dec 2026</strong><small>Review due 9 Dec 2026 (IST)</small></div>
+        <div><span>Source review</span><strong>{checkedDates.length===1?checkedDates[0]:checkedDates.length?checkedDates[0]+" to "+checkedDates[checkedDates.length-1]:"—"}</strong><small>Earliest review due {reviewDates[0]??"—"} (IST)</small></div>
         <div><span>Matching events</span><strong>{now===null?"—":events.length}</strong><small>{showPast?"Including past schedules":"Upcoming / current windows"}</small></div>
         <div><span>Next timed event in selection</span><strong>{next?.title??"—"}</strong><small>{next&&now!==null?timing(next,now):"No reviewed timed event"}</small></div>
       </div>
-      {reviewDue&&<p role="status" className="calendar-warning">Schedule review is due. Countdown estimates are paused until the source dates are reviewed and the snapshot updated.</p>}
+      {reviewDue&&<p role="status" className="calendar-warning">Some upcoming schedules need review. Their countdowns are paused until the source dates are reviewed and the snapshot updated.</p>}
       {snapshot.rejected>0&&<p role="alert" className="calendar-warning">{snapshot.rejected} invalid calendar record(s) excluded.</p>}
       <section className="card calendar-section">
         <div className="calendar-controls">
@@ -57,7 +59,7 @@ export default function CalendarPage(){
             </article>;
           })}</div>}
       </section>
-      <section className="card calendar-section"><h2>Official source directory</h2><p className="calendar-note">Use these links for revisions, new schedules and actual published results. This initial calendar covers selected events through February 2027 and does not generate indefinite weekly dates or holiday assumptions.</p>
+      <section className="card calendar-section"><h2>Official source directory</h2><p className="calendar-note">Use these links for revisions, new schedules and actual published results. This calendar covers selected events only and does not generate indefinite weekly dates or holiday assumptions.</p>
         <div className="calendar-directory">{Array.from(new Map(snapshot.events.map(e=>[e.sourceUrl,e.agency+" — "+e.title.split(" — ")[0]])).entries()).map(([url,label])=><a key={url} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}</div>
       </section>
     </main>
