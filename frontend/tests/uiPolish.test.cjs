@@ -42,8 +42,8 @@ test("untrusted AI output cannot generate HTML, links or executable markup",()=>
 
 test("navigation includes every existing page exactly once",()=>{
   const routes=NAV_GROUPS.flatMap(g=>g.items);
-  assert.equal(routes.length,13);
-  assert.equal(new Set(routes.map(r=>r.href)).size,13);
+  assert.equal(routes.length,14);
+  assert.equal(new Set(routes.map(r=>r.href)).size,14);
   for (const r of routes) assert.equal(currentRoute(r.href)?.href,r.href);
   assert.equal(currentRoute("/not-found"),undefined);
   assert.equal(isActiveRoute("/india","/indiana"),false);
