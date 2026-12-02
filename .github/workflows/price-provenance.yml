@@ -8,6 +8,7 @@ on:
       - 'frontend/**'
       - '.github/workflows/price-provenance.yml'
       - '.github/workflows/india-data-review.yml'
+      - '.github/workflows/render-production-smoke.yml'
   workflow_dispatch:
 
 permissions:
