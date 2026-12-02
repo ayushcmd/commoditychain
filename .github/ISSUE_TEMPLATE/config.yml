@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report
+    url: https://github.com/ayushcmd/commoditychain/blob/main/.github/SECURITY.md
+    about: Read the policy and report vulnerabilities privately by email.
+  - name: Setup and usage documentation
+    url: https://github.com/ayushcmd/commoditychain/blob/main/docs/README.md
+    about: Start with the documentation index and getting-started guide.

@@ -1,0 +1,30 @@
+name: Feature or documentation request
+description: Suggest a focused improvement or clearer documentation.
+title: "[Request]: "
+body:
+  - type: checkboxes
+    id: preparation
+    attributes:
+      label: Before requesting
+      options:
+        - label: I searched existing issues for a similar request.
+          required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What problem would this solve?
+      description: Describe who needs this and a concrete use case. For documentation, link the unclear or missing guide.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+      description: Describe the expected behavior or documentation change.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and context
+      description: Include alternatives considered, source links, mockups, or relevant data-provider constraints. Do not include secrets or private data.

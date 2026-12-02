@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem with CommodityChain.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "For vulnerabilities or exposed secrets, email ayush_24a12res897@iitp.ac.in privately. Do not include credentials or private portfolio data here."
+  - type: checkboxes
+    id: preparation
+    attributes:
+      label: Before reporting
+      options:
+        - label: I searched existing issues and this report contains no secrets or private data.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the affected page or API route and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open...\n2. Select...\n3. Observe..."
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser/version, OS, production or local URL, commit if known, and time with timezone.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted diagnostics or screenshots
+      description: For data problems, include instrument, source, timestamp and freshness/availability labels. Remove secrets and private information.
